@@ -12,7 +12,7 @@
 | Fase | Nombre | Estado | Completado |
 |---|---|---|---|
 | Fase 0 | Preparación del entorno y trazabilidad | ✅ Completado | 2026-05-05 |
-| Fase 1 | Diseño técnico y base de datos SQL Server | ⬜ Pendiente | — |
+| Fase 1 | Diseño técnico y base de datos SQL Server | ✅ Completado | 2026-05-05 |
 | Fase 2 | Pipeline de datos | ⬜ Pendiente | — |
 | Fase 3 | Integración con SQL Server | ⬜ Pendiente | — |
 | Fase 4 | Análisis exploratorio y visualizaciones | ⬜ Pendiente | — |
@@ -59,12 +59,12 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Script creación BD | `database/01_crear_base_datos.sql` | ⬜ |
-| Script tablas | `database/02_crear_tablas.sql` | ⬜ |
-| Script índices | `database/03_indices.sql` | ⬜ |
-| Script procedimientos | `database/04_procedimientos.sql` | ⬜ |
-| Script consultas validación | `database/05_consultas_validacion.sql` | ⬜ |
-| Documentación BD | `database/README_DATABASE.md` | ⬜ |
+| Script creación BD | `database/01_crear_base_datos.sql` | ✅ |
+| Script tablas | `database/02_crear_tablas.sql` | ✅ |
+| Script índices | `database/03_indices.sql` | ✅ |
+| Script procedimientos | `database/04_procedimientos.sql` | ✅ |
+| Script consultas validación | `database/05_consultas_validacion.sql` | ✅ |
+| Documentación BD | `database/README_DATABASE.md` | ✅ |
 
 ### Tablas requeridas
 

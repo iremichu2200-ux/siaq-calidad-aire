@@ -5,6 +5,69 @@
 
 ---
 
+## [2026-05-05 11:00] Fase 1 — Diseño técnico y base de datos SQL Server
+
+### Acción realizada
+Diseño e implementación completa de la base de datos `SIAQ_CalidadAire` en SQL Server.
+Se crearon 6 scripts T-SQL organizados por responsabilidad, cubriendo la creación de
+la base de datos, 6 tablas relacionales, 16 índices de rendimiento, 10 procedimientos
+almacenados con TRY/CATCH y un conjunto completo de consultas de validación y análisis.
+Se amplió el diseño original del contexto agregando las tablas `EjecucionesProceso`
+(trazabilidad del pipeline Python) y columnas adicionales justificadas técnicamente.
+
+### Archivos afectados
+- `database/01_crear_base_datos.sql` — Creado: crea BD con collation español, verificación IF NOT EXISTS
+- `database/02_crear_tablas.sql` — Creado: 6 tablas con PK IDENTITY, FK nombradas, CHECK constraints
+- `database/03_indices.sql` — Creado: 16 índices NONCLUSTERED con INCLUDE para cobertura
+- `database/04_procedimientos.sql` — Creado: 10 stored procedures con TRY/CATCH y MERGE
+- `database/05_consultas_validacion.sql` — Creado: 5 secciones de consultas (estructura, integridad, análisis, auditoría, ML)
+- `database/README_DATABASE.md` — Actualizado: documentación completa de todas las tablas, columnas, índices y SPs
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 1
+
+### Tablas creadas
+1. `Estaciones` — Estaciones de monitoreo (PK: IdEstacion)
+2. `MedicionesCalidadAire` — Mediciones históricas con CHECK de categorías (FK: IdEstacion)
+3. `VariablesMeteorologicas` — Datos climáticos con UNIQUE por Fecha+Ciudad
+4. `MetricasModelo` — Métricas de evaluación ML con flag EsModeloActivo
+5. `Predicciones` — Predicciones del modelo (FK: IdEstacion, IdMetrica)
+6. `EjecucionesProceso` — Log del pipeline Python con duración calculada
+
+### Procedimientos almacenados creados
+- `sp_InsertarEstacion` — UPSERT por nombre y ciudad
+- `sp_InsertarMedicionCalidadAire` — Inserción con validación y cálculo de categoría automático
+- `sp_InsertarVariableMeteorologica` — MERGE (UPSERT) por fecha y ciudad
+- `sp_RegistrarMetricaModelo` — Registro de métricas con opción de activar modelo
+- `sp_RegistrarPrediccion` — Registro de predicción con validaciones
+- `sp_IniciarEjecucionProceso` — Inicio de ejecución del pipeline
+- `sp_FinalizarEjecucionProceso` — Cierre con cálculo de duración en segundos
+- `sp_ObtenerResumenCalidadAire` — Resumen analítico con filtros opcionales
+- `sp_ObtenerUltimasPredicciones` — Últimas N predicciones con info de estación
+- `sp_ActivarModelo` — Gestión del modelo activo en producción
+
+### Motivo
+Crear la infraestructura de datos SQL Server completa y robusta antes de desarrollar el
+pipeline Python. Los procedimientos almacenados permiten que el código Python sea más
+simple y que la lógica de validación resida en la base de datos. La tabla
+`EjecucionesProceso` garantiza trazabilidad de cada ejecución del pipeline.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 2: Pipeline de datos Python**.
+
+Acciones de la Fase 2:
+1. Usar el agente `data-engineer` y la skill `python-data-pipeline`.
+2. Crear `scripts/01_configuracion.py` con carga de .env y rutas.
+3. Crear `scripts/02_recoleccion_datos.py` con lectura de CSV/Excel.
+4. Crear `scripts/03_limpieza_datos.py` con limpieza y variable objetivo.
+5. Generar `data/sample/muestra_datos.csv` con dataset simulado (≥300 registros).
+6. Generar `data/processed/dataset_modelo.csv` limpio y listo para ML.
+7. Actualizar este `CHANGE_LOG.md`.
+8. Hacer commit: `feat: agrega pipeline de datos y dataset de ejemplo SIAQ`.
+
+---
+
 ## [2026-05-05 10:00] Fase 0 — Preparación del entorno y trazabilidad
 
 ### Acción realizada
