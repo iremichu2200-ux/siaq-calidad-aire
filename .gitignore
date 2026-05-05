@@ -1,0 +1,83 @@
+# Variables de entorno y credenciales
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+.env/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Modelos entrenados
+models/*.pkl
+models/*.joblib
+models/*.h5
+
+# Archivos de base de datos SQL Server
+*.mdf
+*.ldf
+*.bak
+*.ndf
+
+# Datos originales y procesados (pueden ser grandes)
+data/raw/*
+data/processed/*
+
+# Excepciones: mantener las carpetas vacías versionadas
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Imágenes generadas (regenerables)
+reports/img/*.png
+reports/img/*.jpg
+reports/img/*.svg
+!reports/img/.gitkeep
+
+# Archivos temporales del sistema
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+Thumbs.db
+.DS_Store
+
+# IDEs y editores
+.vscode/settings.json
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Distribuciones y builds de Python
+dist/
+build/
+*.egg-info/
+*.egg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Logs
+*.log
+logs/
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Archivos de configuración local
+*.local
