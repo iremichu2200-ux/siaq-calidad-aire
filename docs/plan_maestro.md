@@ -13,7 +13,7 @@
 |---|---|---|---|
 | Fase 0 | Preparación del entorno y trazabilidad | ✅ Completado | 2026-05-05 |
 | Fase 1 | Diseño técnico y base de datos SQL Server | ✅ Completado | 2026-05-05 |
-| Fase 2 | Pipeline de datos | ⬜ Pendiente | — |
+| Fase 2 | Pipeline de datos | ✅ Completado | 2026-05-05 |
 | Fase 3 | Integración con SQL Server | ⬜ Pendiente | — |
 | Fase 4 | Análisis exploratorio y visualizaciones | ⬜ Pendiente | — |
 | Fase 5 | Modelo predictivo | ⬜ Pendiente | — |
@@ -88,11 +88,13 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Script configuración | `scripts/01_configuracion.py` | ⬜ |
-| Script recolección | `scripts/02_recoleccion_datos.py` | ⬜ |
-| Script limpieza | `scripts/03_limpieza_datos.py` | ⬜ |
-| Dataset de ejemplo | `data/sample/muestra_datos.csv` | ⬜ |
-| Dataset procesado | `data/processed/dataset_modelo.csv` | ⬜ |
+| Script configuración | `scripts/01_configuracion.py` | ✅ |
+| Script recolección | `scripts/02_recoleccion_datos.py` | ✅ |
+| Script limpieza | `scripts/03_limpieza_datos.py` | ✅ |
+| Package init (fix imports) | `scripts/__init__.py` | ✅ |
+| Dataset ejemplo aire | `data/sample/dataset_calidad_aire_ejemplo.csv` | ✅ |
+| Dataset ejemplo clima | `data/sample/dataset_clima_ejemplo.csv` | ✅ |
+| Dataset procesado | `data/processed/dataset_modelo.csv` | ⬜ (generado al ejecutar `03_limpieza_datos.py`) |
 
 ---
 

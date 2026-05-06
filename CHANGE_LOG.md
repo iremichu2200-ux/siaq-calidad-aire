@@ -5,6 +5,69 @@
 
 ---
 
+## [2026-05-05 19:00] Fase 2 — Pipeline de datos Python
+
+### Acción realizada
+Implementación completa del pipeline de datos en Python para el proyecto SIAQ.
+Se crearon tres scripts numerados que forman la columna vertebral del procesamiento de datos:
+configuración central, recolección con fallback automático y limpieza/integración con
+generación de la variable objetivo. Se incluyó un `__init__.py` que resuelve el problema
+de importación de módulos con prefijo numérico mediante registro de alias en `sys.modules`.
+Se generaron los datasets de ejemplo con 910 registros de calidad del aire (7 estaciones × 130
+semanas, período 2021–2023) y 130 registros meteorológicos, ambos con patrones estacionales
+realistas para Quito (2800 msnm), usando semilla `numpy.random.default_rng(42)`.
+
+### Archivos afectados
+- `scripts/__init__.py` — Creado: registra aliases `scripts.configuracion` y `scripts.recoleccion_datos` en `sys.modules` para resolver importaciones con prefijo numérico
+- `scripts/01_configuracion.py` — Creado: configuración central, rutas, constantes de dominio, logging, `crear_engine()`, `clasificar_calidad_aire()`
+- `scripts/02_recoleccion_datos.py` — Creado: recolección con fallback 3 niveles (raw → sample → auto-generar), 7 estaciones REMMAQ con factores de contaminación diferenciados
+- `scripts/03_limpieza_datos.py` — Creado: pipeline 5 pasos (cargar → limpiar aire → limpiar clima → integrar → validar/exportar), clase `ReporteLimpieza`, variable objetivo como `pd.Categorical` ordenada
+- `data/sample/dataset_calidad_aire_ejemplo.csv` — Creado: 910 filas, columnas: fecha, estacion, ciudad, pm25–so2
+- `data/sample/dataset_clima_ejemplo.csv` — Creado: 130 filas, columnas: fecha, ciudad, temperatura–radiacion_solar
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 2
+- `docs/plan_maestro.md` — Actualizado: Fase 2 marcada como completada
+
+### Scripts creados
+
+| Script | Propósito | Entradas | Salidas |
+|---|---|---|---|
+| `01_configuracion.py` | Config central (rutas, BD, logging) | `.env` / `.env.example` | `CONFIG`, `logger`, `crear_engine()` |
+| `02_recoleccion_datos.py` | Carga de datos con auto-fallback | `data/raw/` → `data/sample/` → generado | `df_aire`, `df_clima` |
+| `03_limpieza_datos.py` | Limpieza, integración y variable objetivo | `df_aire`, `df_clima` | `data/processed/*.csv` |
+
+### Datasets de ejemplo generados
+
+| Archivo | Filas | Período | Detalle |
+|---|---|---|---|
+| `dataset_calidad_aire_ejemplo.csv` | 910 | 2021-01-04 → 2023-06-26 | 7 estaciones × 130 semanas, patrones estacionales Quito |
+| `dataset_clima_ejemplo.csv` | 130 | 2021-01-04 → 2023-06-26 | Temperatura, humedad, viento, precipitación, radiación solar |
+
+### Motivo
+El pipeline de datos es el fundamento del proyecto: sin datos limpios e integrados no es
+posible entrenar el modelo predictivo ni realizar el análisis exploratorio. Los scripts están
+diseñados para trabajar tanto con datos reales (REMMAQ/NASA POWER) como con datos simulados,
+garantizando que el proyecto sea demostrativo y reproducible sin acceso a fuentes externas.
+El `__init__.py` es necesario porque Python no permite importar módulos con nombres que
+empiezan por dígitos usando la sintaxis estándar `from module import ...`.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 3: Integración con SQL Server**.
+
+Acciones de la Fase 3:
+1. Usar el agente `data-engineer` + `sql-server-architect` y la skill `python-data-pipeline`.
+2. Crear `scripts/04_integracion_sql_server.py` con conexión SQLAlchemy.
+3. Insertar estaciones en tabla `Estaciones` usando `sp_InsertarEstacion`.
+4. Insertar mediciones de calidad del aire en `MedicionesCalidadAire`.
+5. Insertar variables meteorológicas en `VariablesMeteorologicas`.
+6. Registrar cada ejecución del pipeline en `EjecucionesProceso`.
+7. Actualizar `CHANGE_LOG.md` y `plan_maestro.md`.
+8. Hacer commit: `feat: agrega integración SQL Server para pipeline SIAQ`.
+
+---
+
 ## [2026-05-05 11:00] Fase 1 — Diseño técnico y base de datos SQL Server
 
 ### Acción realizada
