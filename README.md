@@ -1,6 +1,6 @@
 # SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito
 
-**Estado actual del proyecto:** Fase 5 completada — Modelo predictivo  
+**Estado actual del proyecto:** Fase 6 completada — Predicciones y almacenamiento  
 **Tipo:** Prototipo funcional académico  
 **Horas planificadas:** 340 horas  
 **Última actualización:** 2026-05-05
@@ -321,6 +321,72 @@ Ver `docs/modelo_predictivo.md` para documentación completa: variables, métric
 
 ---
 
+## Predicciones y almacenamiento de resultados
+
+### Ejecutar el script de predicciones
+
+```bash
+# Paso previo: asegurarse de tener el modelo entrenado
+python scripts/05_entrenamiento_modelo.py
+
+# Generar predicciones y guardar en CSV + SQL Server
+python scripts/06_generar_predicciones.py
+```
+
+### Dónde se guarda el CSV de predicciones
+
+El CSV se guarda en `data/processed/predicciones_generadas.csv` con las columnas:
+
+| Columna | Descripción |
+|---|---|
+| `fecha` | Fecha de la medición |
+| `estacion` | Nombre de la estación de monitoreo |
+| `categoria_real` | Categoría observada en los datos reales |
+| `categoria_predicha` | Categoría estimada por el modelo |
+| `confianza_prediccion` | Probabilidad máxima asignada por predict_proba |
+| `modelo_utilizado` | Nombre del modelo que generó la predicción |
+| `fecha_generacion` | Timestamp de cuándo se generó la predicción |
+| `pm25` | Valor de PM2.5 del registro original |
+| `pm10` | Valor de PM10 del registro original |
+| `temperatura` | Temperatura del día |
+| `humedad` | Humedad relativa del día |
+| `velocidad_viento` | Velocidad del viento del día |
+
+### Tabla SQL Server donde se guardan
+
+Las predicciones se insertan en `dbo.Predicciones` con deduplicación automática.
+
+```sql
+-- Consultar en SSMS
+SELECT COUNT(*) AS TotalPredicciones FROM dbo.Predicciones;
+
+SELECT CategoriaPredicha, COUNT(*) AS Total,
+       ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 2) AS Porcentaje
+FROM dbo.Predicciones
+GROUP BY CategoriaPredicha
+ORDER BY Total DESC;
+```
+
+### Resultados del dataset de ejemplo (910 predicciones)
+
+| Categoría | Total | % |
+|---|---:|---:|
+| Moderada | 670 | 73.6% |
+| Buena | 164 | 18.0% |
+| Mala | 76 | 8.4% |
+
+Confianza promedio: **0.9365** (el modelo es altamente seguro en la mayoría de predicciones).
+
+### Cómo interpretar los resultados
+
+- **`categoria_predicha`**: La clase que el modelo estima para esa fecha/estación.
+- **`confianza_prediccion`**: Valores ≥ 0.90 indican alta certeza; valores cercanos a 0.50 indican predicción en el límite entre categorías adyacentes.
+- **`categoria_real`** vs **`categoria_predicha`**: Comparar estas columnas permite calcular el accuracy real del modelo sobre todo el dataset histórico.
+
+Ver `docs/predicciones.md` para documentación completa: variables de entrada, significado de confianza, limitaciones y consideraciones éticas.
+
+---
+
 ## Ejecución por fases
 
 ```bash
@@ -368,7 +434,7 @@ jupyter notebook
 | Fase 3 | Integración con SQL Server | ✅ Completado |
 | Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado |
 | Fase 5 | Modelo predictivo | ✅ Completado |
-| Fase 6 | Predicciones y almacenamiento | ⬜ Pendiente |
+| Fase 6 | Predicciones y almacenamiento | ✅ Completado |
 | Fase 7 | Notebook académico | ⬜ Pendiente |
 | Fase 8 | Documentación final | ⬜ Pendiente |
 | Fase 9 | Revisión QA y cierre | ⬜ Pendiente |

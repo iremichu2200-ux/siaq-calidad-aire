@@ -728,3 +728,160 @@ PRINT 'Siguiente paso: Fase 4 — Análisis exploratorio.';
 PRINT '  python scripts/07_visualizaciones.py';
 PRINT '========================================================';
 GO
+
+-- ============================================================
+-- SECCIÓN H: VALIDACIÓN DE PREDICCIONES
+-- Ejecutar estas consultas DESPUÉS de correr el script Python
+--   python scripts/06_generar_predicciones.py
+-- para verificar que las predicciones se almacenaron correctamente.
+-- ============================================================
+
+PRINT '=== SECCIÓN H: Validación de predicciones ===';
+GO
+
+-- H-01: Total de predicciones almacenadas
+-- Resultado esperado: 910 (una por cada registro del dataset de ejemplo)
+SELECT COUNT(*) AS TotalPredicciones
+FROM dbo.Predicciones;
+GO
+
+-- H-02: Distribución de predicciones por categoría predicha
+-- Muestra cuántas veces el modelo predijo cada categoría de calidad del aire.
+-- Distribución esperada aproximada (dataset ejemplo):
+--   Moderada  ~73.6%  Buena  ~18.0%  Mala  ~8.4%
+SELECT
+    CategoriaPredicha,
+    COUNT(*)                                        AS Total,
+    ROUND(
+        COUNT(*) * 100.0 / NULLIF(SUM(COUNT(*)) OVER (), 0),
+    2)                                              AS Porcentaje
+FROM dbo.Predicciones
+GROUP BY CategoriaPredicha
+ORDER BY Total DESC;
+GO
+
+-- H-03: Predicciones por estación de monitoreo
+-- Verifica que todas las estaciones tienen predicciones.
+-- Resultado esperado: 7 estaciones × 130 fechas = 910 predicciones totales.
+SELECT
+    e.NombreEstacion,
+    e.Ciudad,
+    COUNT(p.IdPrediccion)                           AS TotalPredicciones,
+    ROUND(AVG(p.Probabilidad), 4)                   AS ConfianzaPromedio,
+    ROUND(MIN(p.Probabilidad), 4)                   AS ConfianzaMinima,
+    ROUND(MAX(p.Probabilidad), 4)                   AS ConfianzaMaxima
+FROM dbo.Predicciones p
+INNER JOIN dbo.Estaciones e
+    ON p.IdEstacion = e.IdEstacion
+GROUP BY e.NombreEstacion, e.Ciudad
+ORDER BY TotalPredicciones DESC, e.NombreEstacion;
+GO
+
+-- H-04: Últimas 20 predicciones generadas (con info de estación)
+-- Permite ver el resultado más reciente del modelo.
+SELECT TOP 20
+    p.FechaPrediccion,
+    e.NombreEstacion,
+    e.Ciudad,
+    p.CategoriaPredicha,
+    ROUND(p.ValorPM25Predicho, 4)                   AS PM25Real,
+    ROUND(p.Probabilidad, 4)                        AS Confianza,
+    p.CategoriaReal,
+    CASE
+        WHEN p.CategoriaPredicha = p.CategoriaReal THEN N'CORRECTO'
+        ELSE N'INCORRECTO'
+    END                                             AS Resultado,
+    p.ModeloUtilizado,
+    CONVERT(VARCHAR(19), p.FechaGeneracion, 120)    AS FechaGeneracion
+FROM dbo.Predicciones p
+INNER JOIN dbo.Estaciones e
+    ON p.IdEstacion = e.IdEstacion
+ORDER BY p.FechaGeneracion DESC;
+GO
+
+-- H-05: Predicciones por modelo utilizado
+-- Verifica qué modelo generó qué cantidad de predicciones.
+SELECT
+    ModeloUtilizado,
+    VersionModelo,
+    TipoPrediccion,
+    COUNT(*)                                        AS TotalPredicciones,
+    ROUND(AVG(Probabilidad), 4)                     AS ConfianzaPromedio,
+    MIN(FechaPrediccion)                            AS PrimeraFechaPrediccion,
+    MAX(FechaPrediccion)                            AS UltimaFechaPrediccion,
+    CONVERT(VARCHAR(19), MIN(FechaGeneracion), 120) AS FechaGeneracionMin,
+    CONVERT(VARCHAR(19), MAX(FechaGeneracion), 120) AS FechaGeneracionMax
+FROM dbo.Predicciones
+GROUP BY ModeloUtilizado, VersionModelo, TipoPrediccion
+ORDER BY TotalPredicciones DESC;
+GO
+
+-- H-06: Rango de fechas de las predicciones
+-- Verifica el período temporal cubierto por las predicciones.
+SELECT
+    CONVERT(VARCHAR(10), MIN(FechaPrediccion), 23)  AS FechaMinima,
+    CONVERT(VARCHAR(10), MAX(FechaPrediccion), 23)  AS FechaMaxima,
+    DATEDIFF(DAY, MIN(FechaPrediccion), MAX(FechaPrediccion))
+                                                    AS DiasEnPeriodo,
+    COUNT(DISTINCT FechaPrediccion)                 AS FechasDistintas,
+    COUNT(DISTINCT IdEstacion)                      AS EstacionesDistintas
+FROM dbo.Predicciones;
+GO
+
+-- H-07: Accuracy de las predicciones respecto a la categoría real
+-- Calcula el porcentaje de predicciones correctas en el dataset histórico.
+-- NOTA: El accuracy aquí puede diferir del accuracy del test set (20%)
+--       porque este calcula sobre el 100% del dataset (incluyendo el train).
+SELECT
+    COUNT(*)                                        AS TotalConCategoriaReal,
+    SUM(CASE WHEN CategoriaPredicha = CategoriaReal THEN 1 ELSE 0 END)
+                                                    AS PrediccionesCorrectas,
+    ROUND(
+        SUM(CASE WHEN CategoriaPredicha = CategoriaReal THEN 1.0 ELSE 0.0 END)
+        / NULLIF(COUNT(*), 0),
+    4)                                              AS AccuracyTotal
+FROM dbo.Predicciones
+WHERE CategoriaReal IS NOT NULL;
+GO
+
+-- H-08: Comparación detallada predicción vs realidad por categoría
+-- Permite identificar qué categorías el modelo predice mejor.
+SELECT
+    p.CategoriaReal,
+    p.CategoriaPredicha,
+    COUNT(*)                                        AS Total,
+    CASE
+        WHEN p.CategoriaPredicha = p.CategoriaReal THEN N'CORRECTO'
+        ELSE N'INCORRECTO'
+    END                                             AS Resultado
+FROM dbo.Predicciones p
+WHERE p.CategoriaReal IS NOT NULL
+GROUP BY p.CategoriaReal, p.CategoriaPredicha,
+    CASE WHEN p.CategoriaPredicha = p.CategoriaReal THEN N'CORRECTO' ELSE N'INCORRECTO' END
+ORDER BY p.CategoriaReal, Total DESC;
+GO
+
+-- H-09: Últimas 10 ejecuciones del pipeline Python
+-- Verifica que el script 06_generar_predicciones.py se registró correctamente.
+SELECT TOP 10
+    IdEjecucion,
+    NombreProceso,
+    FaseProceso,
+    Estado,
+    CONVERT(VARCHAR(19), FechaInicio, 120)          AS FechaInicio,
+    ROUND(DuracionSegundos, 2)                      AS DuracionSeg,
+    RegistrosProcesados,
+    RegistrosInsertados,
+    LEFT(ISNULL(Mensaje, ''), 120)                  AS Mensaje
+FROM dbo.EjecucionesProceso
+ORDER BY FechaInicio DESC;
+GO
+
+PRINT '========================================================';
+PRINT 'Sección H completada.';
+PRINT 'Si las predicciones son correctas, la Fase 6 fue exitosa.';
+PRINT 'Siguiente paso: Fase 7 — Notebook académico.';
+PRINT '  jupyter notebook';
+PRINT '  Abrir: notebooks/01_analisis_predictivo_calidad_aire.ipynb';
+PRINT '========================================================';
+GO

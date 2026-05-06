@@ -5,6 +5,88 @@
 
 ---
 
+## [2026-05-06 08:16] Fase 6 — Predicciones y almacenamiento de resultados
+
+### Acción realizada
+Implementación del pipeline de generación y almacenamiento de predicciones para el
+proyecto SIAQ. Se creó `scripts/06_generar_predicciones.py` que carga el modelo
+entrenado (`models/modelo_calidad_aire.pkl`), lee el dataset limpio, prepara las
+features según el metadata del modelo, genera predicciones con confianza (predict_proba),
+guarda un CSV local y registra los resultados en SQL Server (tabla `Predicciones`)
+con deduplicación automática. El script registra inicio y fin en `EjecucionesProceso`.
+Se creó `docs/predicciones.md` y se actualizó `database/05_consultas_validacion.sql`
+con la Sección H (9 consultas de validación de predicciones).
+
+### Archivos creados
+- `scripts/06_generar_predicciones.py` — Pipeline de predicciones (470 líneas): validación, features, predict_proba, dedup SQL
+- `docs/predicciones.md` — Documentación completa (11 secciones: qué es, modelo, variables, categorías, confianza, SQL, validación, limitaciones, ética)
+- `data/processed/predicciones_generadas.csv` — CSV con 910 predicciones generadas
+
+### Archivos actualizados
+- `README.md` — Actualizado: sección "Predicciones y almacenamiento de resultados" + Fase 6 marcada ✅
+- `docs/plan_maestro.md` — Actualizado: Fase 6 marcada como completada con entregables
+- `database/05_consultas_validacion.sql` — Actualizado: Sección H (H-01 a H-09, 9 consultas)
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 6
+
+### Resultados de ejecución
+
+| Métrica | Valor |
+|---|---|
+| Registros evaluados | 910 |
+| Predicciones generadas | 910 |
+| Predicciones insertadas en SQL | 910 |
+| Duplicados omitidos | 0 (primera ejecución) |
+| Tiempo de ejecución | 2.0 segundos |
+| IdEjecucion en EjecucionesProceso | 1002 |
+
+### Distribución de categorías predichas
+
+| Categoría | Total | % |
+|---|---:|---:|
+| Moderada | 670 | 73.6% |
+| Buena | 164 | 18.0% |
+| Mala | 76 | 8.4% |
+
+Confianza promedio: 0.9365 (min=0.5014 | max=1.0000)
+
+### SQL Server actualizado
+
+| Tabla | Registros nuevos | Descripción |
+|---|---:|---|
+| `Predicciones` | 910 | Una fila por registro del dataset, con categoría y confianza |
+| `EjecucionesProceso` | 1 | IdEjecucion=1002, Completado, 1.53s, 910 insertados |
+
+### Consultas de validación agregadas (Sección H)
+- H-01: Total de predicciones
+- H-02: Distribución por categoría predicha con porcentajes
+- H-03: Predicciones por estación con confianza estadística
+- H-04: Últimas 20 predicciones con resultado correcto/incorrecto
+- H-05: Predicciones por modelo utilizado con rango de fechas
+- H-06: Rango de fechas de predicciones y cobertura temporal
+- H-07: Accuracy total (predicción vs realidad) sobre todo el dataset
+- H-08: Comparación detallada predicción vs realidad por categoría
+- H-09: Últimas 10 ejecuciones del pipeline Python
+
+### Motivo
+Las predicciones son el producto final del sistema SIAQ — transforman el modelo
+entrenado en resultados concretos almacenados en SQL Server. El pipeline garantiza
+trazabilidad (EjecucionesProceso), deduplicación y confianza calculada con predict_proba.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 7: Notebook académico**.
+
+Acciones de la Fase 7:
+1. Usar el agente `notebook-author` y la skill `academic-notebook-writing`.
+2. Crear `notebooks/01_analisis_predictivo_calidad_aire.ipynb` completo.
+3. Incluir: carga de datos, limpieza, AED, visualizaciones, ML, reflexión ética.
+4. Actualizar `CHANGE_LOG.md` y `plan_maestro.md`.
+5. Hacer commit: `feat: agrega notebook académico completo SIAQ`.
+
+---
+
 ## [2026-05-05 23:59] Fase 5 — Modelo predictivo
 
 ### Acción realizada

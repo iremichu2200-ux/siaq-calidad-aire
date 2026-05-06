@@ -17,7 +17,7 @@
 | Fase 3 | Integración con SQL Server | ✅ Completado | 2026-05-05 |
 | Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado | 2026-05-05 |
 | Fase 5 | Modelo predictivo | ✅ Completado | 2026-05-05 |
-| Fase 6 | Predicciones y almacenamiento de resultados | ⬜ Pendiente | — |
+| Fase 6 | Predicciones y almacenamiento de resultados | ✅ Completado | 2026-05-06 |
 | Fase 7 | Notebook académico | ⬜ Pendiente | — |
 | Fase 8 | Documentación final | ⬜ Pendiente | — |
 | Fase 9 | Revisión QA y cierre | ⬜ Pendiente | — |
@@ -182,8 +182,11 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Script predicciones | `scripts/06_generar_predicciones.py` | ⬜ |
-| Predicciones en SQL Server | Tabla `Predicciones` | ⬜ |
+| Script predicciones | `scripts/06_generar_predicciones.py` | ✅ |
+| Documentación predicciones | `docs/predicciones.md` | ✅ |
+| CSV de predicciones | `data/processed/predicciones_generadas.csv` (910 filas) | ✅ |
+| Predicciones en SQL Server | Tabla `Predicciones` (910 registros) | ✅ |
+| Consultas validación SQL | `database/05_consultas_validacion.sql` — Sección H | ✅ |
 
 ---
 
