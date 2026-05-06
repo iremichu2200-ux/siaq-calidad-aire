@@ -5,6 +5,79 @@
 
 ---
 
+## [2026-05-05 20:30] Fase 3 — Integración con SQL Server
+
+### Acción realizada
+Implementación del script de integración Python-SQL Server para el proyecto SIAQ.
+Se creó `scripts/04_integracion_sql_server.py` que conecta el pipeline de datos con la
+base de datos SQL Server, cargando las estaciones, mediciones de calidad del aire y
+variables meteorológicas en sus respectivas tablas. El script usa los stored procedures
+ya definidos en `database/04_procedimientos.sql` para operaciones de auditoría
+(`sp_IniciarEjecucionProceso`, `sp_FinalizarEjecucionProceso`) y UPSERT de estaciones
+(`sp_InsertarEstacion`). Para inserciones masivas usa `pandas.to_sql()` con
+`fast_executemany=True` (configurado en el engine de `01_configuracion.py`).
+Se actualizó `database/05_consultas_validacion.sql` con la Sección G de validación
+post-carga y se actualizó `README.md` con la sección "Integración con SQL Server".
+
+### Archivos afectados
+- `scripts/04_integracion_sql_server.py` — Creado: script de integración completo (370 líneas)
+- `database/05_consultas_validacion.sql` — Actualizado: agrega Sección G (8 consultas de validación post-carga)
+- `README.md` — Actualizado: sección "Integración con SQL Server" + estado de fases
+- `docs/plan_maestro.md` — Actualizado: Fase 3 marcada como completada
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 3
+
+### Funcionalidades del script 04_integracion_sql_server.py
+
+| Función | Descripción |
+|---|---|
+| `iniciar_ejecucion()` | Llama `sp_IniciarEjecucionProceso`, retorna IdEjecucion |
+| `finalizar_ejecucion()` | Llama `sp_FinalizarEjecucionProceso` con estado y estadísticas |
+| `insertar_estaciones()` | UPSERT de 7 estaciones vía `sp_InsertarEstacion` |
+| `insertar_mediciones()` | Bulk insert en `MedicionesCalidadAire` con deduplicación |
+| `insertar_variables_meteorologicas()` | Bulk insert en `VariablesMeteorologicas` con deduplicación |
+| `mostrar_resumen()` | Imprime estadísticas finales y totales de SQL Server |
+| `ejecutar_pipeline()` | Orquesta todos los pasos con manejo de errores |
+
+### Consultas de validación agregadas (Sección G)
+- G-01: Conteo total por tabla (verificación rápida post-carga)
+- G-02: Detalle de estaciones cargadas con coordenadas y altitud
+- G-03: Distribución de categorías de calidad del aire con porcentajes
+- G-04: Mediciones por estación con estadísticas de PM2.5
+- G-05: Rango mínimo y máximo de fechas cargadas
+- G-06: Últimas 10 ejecuciones del pipeline (auditoría)
+- G-07: Cobertura meteorológica del JOIN aire+clima
+- G-08: Muestra del dataset completo listo para el modelo predictivo
+
+### Motivo
+El script de integración es el puente entre el pipeline Python y SQL Server.
+Sin él, los datos procesados en `data/processed/dataset_modelo.csv` no se almacenan
+en la base de datos, lo que impide el análisis desde SQL Server ni el registro
+de predicciones. La deduplicación previene la acumulación de datos duplicados si
+el script se ejecuta múltiples veces durante el desarrollo.
+
+### Estado
+✅ Completado
+
+### Limitaciones conocidas
+- Sin SQL Server instalado, el script falla en el Paso 1 (conexión). Esto es esperado.
+- La inserción masiva (to_sql) no usa el SP `sp_InsertarMedicionCalidadAire` por
+  rendimiento (llamar 910 veces el SP sería ~5-10x más lento que el bulk insert).
+- El modo `--forzar` no trunca la tabla antes de reinsertar. Para limpiar datos,
+  hacerlo manualmente en SSMS: `DELETE FROM dbo.MedicionesCalidadAire`.
+
+### Siguiente paso
+Continuar con la **FASE 4: Análisis exploratorio y visualizaciones**.
+
+Acciones de la Fase 4:
+1. Usar el agente `data-engineer` + `notebook-author`.
+2. Crear `scripts/07_visualizaciones.py` con gráficos de PM2.5, correlación, etc.
+3. Generar imágenes en `reports/img/`.
+4. Preparar análisis estadístico descriptivo.
+5. Actualizar `CHANGE_LOG.md` y `plan_maestro.md`.
+6. Hacer commit: `feat: agrega análisis exploratorio y visualizaciones SIAQ`.
+
+---
+
 ## [2026-05-05 19:00] Fase 2 — Pipeline de datos Python
 
 ### Acción realizada

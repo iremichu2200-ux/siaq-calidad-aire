@@ -14,7 +14,7 @@
 | Fase 0 | Preparación del entorno y trazabilidad | ✅ Completado | 2026-05-05 |
 | Fase 1 | Diseño técnico y base de datos SQL Server | ✅ Completado | 2026-05-05 |
 | Fase 2 | Pipeline de datos | ✅ Completado | 2026-05-05 |
-| Fase 3 | Integración con SQL Server | ⬜ Pendiente | — |
+| Fase 3 | Integración con SQL Server | ✅ Completado | 2026-05-05 |
 | Fase 4 | Análisis exploratorio y visualizaciones | ⬜ Pendiente | — |
 | Fase 5 | Modelo predictivo | ⬜ Pendiente | — |
 | Fase 6 | Predicciones y almacenamiento de resultados | ⬜ Pendiente | — |
@@ -110,10 +110,12 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Script integración | `scripts/04_integracion_sql_server.py` | ⬜ |
-| Inserción de estaciones | SQL Server: tabla `Estaciones` | ⬜ |
-| Inserción de mediciones | SQL Server: tabla `MedicionesCalidadAire` | ⬜ |
-| Inserción datos meteorológicos | SQL Server: tabla `VariablesMeteorologicas` | ⬜ |
+| Script integración | `scripts/04_integracion_sql_server.py` | ✅ |
+| Validación post-carga | `database/05_consultas_validacion.sql` — Sección G | ✅ |
+| Sección README | README.md — Integración con SQL Server | ✅ |
+| Inserción de estaciones | SQL Server: tabla `Estaciones` (requiere BD activa) | ⬜ (listo para ejecutar) |
+| Inserción de mediciones | SQL Server: tabla `MedicionesCalidadAire` (requiere BD activa) | ⬜ (listo para ejecutar) |
+| Inserción datos meteorológicos | SQL Server: tabla `VariablesMeteorologicas` (requiere BD activa) | ⬜ (listo para ejecutar) |
 
 ---
 

@@ -542,3 +542,189 @@ PRINT '  Primero ejecutar: python scripts/03_limpieza_datos.py';
 PRINT '  Luego ejecutar:   python scripts/04_integracion_sql_server.py';
 PRINT '========================================================';
 GO
+
+-- ============================================================
+-- SECCIÓN G: VALIDACIÓN POST-CARGA DE DATOS
+-- Ejecutar estas consultas DESPUÉS de correr el script Python
+--   python scripts/04_integracion_sql_server.py
+-- para verificar que los datos se cargaron correctamente.
+-- ============================================================
+
+PRINT '=== SECCIÓN G: Validación post-carga de datos ===';
+GO
+
+-- G-01: Conteo de registros por tabla (verificación rápida)
+-- Resultado esperado después de cargar el dataset de ejemplo:
+--   Estaciones             : 7
+--   MedicionesCalidadAire  : 910
+--   VariablesMeteorologicas: 130
+--   EjecucionesProceso     : >= 1
+SELECT
+    'Estaciones'             AS Tabla, COUNT(*) AS TotalRegistros FROM dbo.Estaciones
+UNION ALL
+SELECT 'MedicionesCalidadAire',         COUNT(*) FROM dbo.MedicionesCalidadAire
+UNION ALL
+SELECT 'VariablesMeteorologicas',       COUNT(*) FROM dbo.VariablesMeteorologicas
+UNION ALL
+SELECT 'MetricasModelo',                COUNT(*) FROM dbo.MetricasModelo
+UNION ALL
+SELECT 'Predicciones',                  COUNT(*) FROM dbo.Predicciones
+UNION ALL
+SELECT 'EjecucionesProceso',            COUNT(*) FROM dbo.EjecucionesProceso
+ORDER BY Tabla;
+GO
+
+-- G-02: Detalle de estaciones cargadas
+-- Verifica que las 7 estaciones REMMAQ están registradas con sus metadatos.
+SELECT
+    IdEstacion,
+    NombreEstacion,
+    Ciudad,
+    Zona,
+    ROUND(Latitud,  6)  AS Latitud,
+    ROUND(Longitud, 6)  AS Longitud,
+    AltitudMsnm,
+    Activa,
+    FuenteDatos,
+    CONVERT(VARCHAR(19), FechaRegistro, 120) AS FechaRegistro
+FROM dbo.Estaciones
+ORDER BY NombreEstacion;
+GO
+
+-- G-03: Distribución de registros por categoría de calidad del aire
+-- Verifica la variable objetivo generada por el pipeline Python.
+-- Para el dataset de ejemplo, la distribución esperada aproximada es:
+--   Moderada  ~73%  (calidad aceptable pero con riesgo para sensibles)
+--   Buena     ~19%  (bajo nivel de contaminación)
+--   Mala       ~8%  (riesgo para grupos sensibles)
+--   Muy mala   <1%  (riesgo alto para la población)
+--   Peligrosa   0%  (Quito raramente llega a este nivel)
+SELECT
+    ISNULL(CategoriaCalidad, 'SIN CATEGORÍA') AS CategoriaCalidad,
+    COUNT(*)                                   AS TotalRegistros,
+    ROUND(
+        COUNT(*) * 100.0 / NULLIF(SUM(COUNT(*)) OVER (), 0),
+    2)                                         AS Porcentaje
+FROM dbo.MedicionesCalidadAire
+GROUP BY CategoriaCalidad
+ORDER BY
+    CASE CategoriaCalidad
+        WHEN N'Buena'       THEN 1
+        WHEN N'Moderada'    THEN 2
+        WHEN N'Mala'        THEN 3
+        WHEN N'Muy mala'    THEN 4
+        WHEN N'Peligrosa'   THEN 5
+        ELSE 6
+    END;
+GO
+
+-- G-04: Mediciones por estación con estadísticas de PM2.5
+-- Verifica que todas las estaciones tienen datos y que los valores son coherentes.
+-- Orden esperado de contaminación descendente: El Camal > Guamani > Cotocollao >
+--   Carapungo > Belisario > Los Chillos > Tumbaco
+SELECT
+    e.NombreEstacion,
+    e.Ciudad,
+    e.Zona,
+    COUNT(m.IdMedicion)         AS TotalMediciones,
+    ROUND(AVG(m.PM25), 2)       AS PM25_Promedio,
+    ROUND(MIN(m.PM25), 2)       AS PM25_Minimo,
+    ROUND(MAX(m.PM25), 2)       AS PM25_Maximo,
+    ROUND(STDEV(m.PM25), 2)     AS PM25_DesvEst
+FROM dbo.MedicionesCalidadAire m
+INNER JOIN dbo.Estaciones e
+    ON m.IdEstacion = e.IdEstacion
+WHERE m.PM25 IS NOT NULL
+GROUP BY e.NombreEstacion, e.Ciudad, e.Zona
+ORDER BY PM25_Promedio DESC;
+GO
+
+-- G-05: Rango mínimo y máximo de fechas cargadas
+-- Verifica el período temporal del dataset cargado.
+-- Para el dataset de ejemplo: 2021-01-04 → 2023-06-26 (130 semanas)
+SELECT
+    'MedicionesCalidadAire'         AS Tabla,
+    CONVERT(VARCHAR(10), MIN(Fecha), 23) AS FechaMinima,
+    CONVERT(VARCHAR(10), MAX(Fecha), 23) AS FechaMaxima,
+    DATEDIFF(DAY, MIN(Fecha), MAX(Fecha)) AS DiasEnPeriodo,
+    COUNT(DISTINCT Fecha)           AS FechasDistintas
+FROM dbo.MedicionesCalidadAire
+UNION ALL
+SELECT
+    'VariablesMeteorologicas',
+    CONVERT(VARCHAR(10), MIN(Fecha), 23),
+    CONVERT(VARCHAR(10), MAX(Fecha), 23),
+    DATEDIFF(DAY, MIN(Fecha), MAX(Fecha)),
+    COUNT(DISTINCT Fecha)
+FROM dbo.VariablesMeteorologicas;
+GO
+
+-- G-06: Últimas 10 ejecuciones del pipeline Python
+-- Verifica la auditoría registrada por sp_IniciarEjecucionProceso
+-- y sp_FinalizarEjecucionProceso.
+SELECT TOP 10
+    IdEjecucion,
+    NombreProceso,
+    FaseProceso,
+    Estado,
+    CONVERT(VARCHAR(19), FechaInicio, 120)  AS FechaInicio,
+    CONVERT(VARCHAR(19), FechaFin,    120)  AS FechaFin,
+    ROUND(DuracionSegundos, 2)              AS DuracionSeg,
+    RegistrosProcesados,
+    RegistrosInsertados,
+    RegistrosError,
+    LEFT(ISNULL(Mensaje, ''), 120)          AS Mensaje
+FROM dbo.EjecucionesProceso
+ORDER BY FechaInicio DESC;
+GO
+
+-- G-07: Verificar cobertura meteorológica (JOIN aire + clima)
+-- Confirma que las fechas de mediciones tienen datos meteorológicos asociados.
+-- Una cobertura del 100% indica que el JOIN funcionará correctamente en el modelo.
+SELECT
+    COUNT(*)                        AS TotalMediciones,
+    SUM(CASE WHEN v.IdClima IS NOT NULL THEN 1 ELSE 0 END)
+                                    AS ConDatoClima,
+    SUM(CASE WHEN v.IdClima IS NULL     THEN 1 ELSE 0 END)
+                                    AS SinDatoClima,
+    ROUND(
+        SUM(CASE WHEN v.IdClima IS NOT NULL THEN 1.0 ELSE 0.0 END)
+        / NULLIF(COUNT(*), 0) * 100,
+    2)                              AS PorcentajeCobertura
+FROM dbo.MedicionesCalidadAire m
+INNER JOIN dbo.Estaciones e
+    ON m.IdEstacion = e.IdEstacion
+LEFT JOIN dbo.VariablesMeteorologicas v
+    ON m.Fecha = v.Fecha AND e.Ciudad = v.Ciudad;
+GO
+
+-- G-08: Dataset listo para el modelo predictivo (primeras 5 filas)
+-- Esta es la consulta que usará el script de entrenamiento (05_entrenamiento_modelo.py)
+-- para leer datos desde SQL Server.
+SELECT TOP 5
+    m.Fecha,
+    e.NombreEstacion    AS Estacion,
+    e.Ciudad,
+    m.PM25, m.PM10, m.CO, m.NO2, m.O3, m.SO2,
+    v.Temperatura,
+    v.Humedad,
+    v.VelocidadViento,
+    v.Precipitacion,
+    v.RadiacionSolar,
+    m.CategoriaCalidad  AS CategoriaCalidad
+FROM dbo.MedicionesCalidadAire m
+INNER JOIN dbo.Estaciones e
+    ON m.IdEstacion = e.IdEstacion
+LEFT JOIN dbo.VariablesMeteorologicas v
+    ON m.Fecha = v.Fecha AND e.Ciudad = v.Ciudad
+WHERE m.CategoriaCalidad IS NOT NULL
+ORDER BY m.Fecha, e.NombreEstacion;
+GO
+
+PRINT '========================================================';
+PRINT 'Sección G completada.';
+PRINT 'Si todos los conteos son correctos, la Fase 3 fue exitosa.';
+PRINT 'Siguiente paso: Fase 4 — Análisis exploratorio.';
+PRINT '  python scripts/07_visualizaciones.py';
+PRINT '========================================================';
+GO

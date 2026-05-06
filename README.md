@@ -1,6 +1,6 @@
 # SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito
 
-**Estado actual del proyecto:** Fase 0 completada — Estructura base y trazabilidad iniciada  
+**Estado actual del proyecto:** Fase 3 completada — Pipeline de datos + Integración con SQL Server  
 **Tipo:** Prototipo funcional académico  
 **Horas planificadas:** 340 horas  
 **Última actualización:** 2026-05-05
@@ -154,6 +154,81 @@ Ver `docs/guia_instalacion.md` para instrucciones detalladas.
 
 ---
 
+## Integración con SQL Server
+
+### 1. Configurar el archivo `.env`
+
+Copiar `.env.example` a `.env` y completar con los datos de tu instancia de SQL Server:
+
+```env
+SQL_SERVER=localhost\SQLEXPRESS   # O el nombre de tu servidor
+SQL_DATABASE=SIAQ_CalidadAire
+SQL_USER=tu_usuario               # Dejar vacío para autenticación Windows
+SQL_PASSWORD=tu_contrasena        # Dejar vacío para autenticación Windows
+SQL_DRIVER=ODBC Driver 17 for SQL Server
+SQL_TRUST_SERVER_CERTIFICATE=yes
+SQL_ENCRYPT=no
+```
+
+> Para autenticación Windows integrada (sin usuario/contraseña), dejar `SQL_USER` y `SQL_PASSWORD` vacíos. El driver usará las credenciales del sistema operativo.
+
+### 2. Ejecutar los scripts SQL Server en orden
+
+Abrir SQL Server Management Studio (SSMS) y ejecutar en este orden:
+
+```
+database/01_crear_base_datos.sql   → Crea la base de datos SIAQ_CalidadAire
+database/02_crear_tablas.sql       → Crea las 6 tablas con PK, FK y constraints
+database/03_indices.sql            → Crea 16 índices de rendimiento
+database/04_procedimientos.sql     → Crea 10 stored procedures con TRY/CATCH
+```
+
+### 3. Generar el dataset procesado y ejecutar la integración
+
+```bash
+# Paso 1: Generar dataset limpio (si no existe aún)
+python scripts/03_limpieza_datos.py --solo-ejemplo
+
+# Paso 2: Verificar conexión sin insertar datos
+python scripts/04_integracion_sql_server.py --solo-validar
+
+# Paso 3: Cargar datos en SQL Server
+python scripts/04_integracion_sql_server.py
+```
+
+El script `04_integracion_sql_server.py`:
+- Inserta las 7 estaciones REMMAQ con coordenadas y altitud.
+- Carga 910 mediciones de calidad del aire en `MedicionesCalidadAire`.
+- Carga 130 registros meteorológicos en `VariablesMeteorologicas`.
+- Registra cada ejecución en `EjecucionesProceso` para auditoría.
+- Evita duplicados si se ejecuta más de una vez.
+
+### 4. Validar que los datos fueron cargados
+
+Ejecutar en SSMS la **Sección G** de `database/05_consultas_validacion.sql`:
+
+```sql
+-- Conteo esperado después de la carga del dataset de ejemplo:
+-- Estaciones              : 7
+-- MedicionesCalidadAire   : 910
+-- VariablesMeteorologicas : 130
+-- EjecucionesProceso      : >= 1
+```
+
+O desde Python:
+
+```python
+import pandas as pd
+from scripts.configuracion import crear_engine
+
+engine = crear_engine(validar=True)
+with engine.connect() as conn:
+    print(pd.read_sql("SELECT COUNT(*) AS Total FROM dbo.MedicionesCalidadAire", conn))
+engine.dispose()
+```
+
+---
+
 ## Ejecución por fases
 
 ```bash
@@ -196,9 +271,9 @@ jupyter notebook
 | Fase | Descripción | Estado |
 |---|---|---|
 | Fase 0 | Preparación del entorno y trazabilidad | ✅ Completado |
-| Fase 1 | Diseño técnico y base de datos SQL Server | ⬜ Pendiente |
-| Fase 2 | Pipeline de datos | ⬜ Pendiente |
-| Fase 3 | Integración con SQL Server | ⬜ Pendiente |
+| Fase 1 | Diseño técnico y base de datos SQL Server | ✅ Completado |
+| Fase 2 | Pipeline de datos | ✅ Completado |
+| Fase 3 | Integración con SQL Server | ✅ Completado |
 | Fase 4 | Análisis exploratorio y visualizaciones | ⬜ Pendiente |
 | Fase 5 | Modelo predictivo | ⬜ Pendiente |
 | Fase 6 | Predicciones y almacenamiento | ⬜ Pendiente |
