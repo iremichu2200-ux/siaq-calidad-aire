@@ -1,0 +1,44 @@
+{
+  "nombre_modelo": "Regresion Logistica",
+  "version": "1.0.0",
+  "fecha_entrenamiento": "2026-05-05 23:53:50",
+  "variables_utilizadas": [
+    "pm10",
+    "co",
+    "no2",
+    "o3",
+    "so2",
+    "temperatura",
+    "humedad",
+    "velocidad_viento",
+    "precipitacion",
+    "radiacion_solar",
+    "mes",
+    "anio"
+  ],
+  "variable_objetivo": "categoria_calidad",
+  "criterio_seleccion": "F1-score macro",
+  "accuracy": 0.9725,
+  "precision_macro": 0.7173,
+  "recall_macro": 0.7306,
+  "f1_macro": 0.7233,
+  "total_registros": 910,
+  "total_registros_train": 728,
+  "total_registros_test": 182,
+  "test_size": 0.2,
+  "random_state": 42,
+  "distribucion_clases": {
+    "Moderada": 661,
+    "Buena": 172,
+    "Mala": 76,
+    "Muy mala": 1
+  },
+  "ruta_modelo": "D:\\PROYECTOS\\Sistema predicción calidad aire\\models\\modelo_calidad_aire.pkl",
+  "categorias": [
+    "Buena",
+    "Moderada",
+    "Mala",
+    "Muy mala",
+    "Peligrosa"
+  ]
+}

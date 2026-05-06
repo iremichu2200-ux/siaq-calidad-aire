@@ -16,7 +16,7 @@
 | Fase 2 | Pipeline de datos | ✅ Completado | 2026-05-05 |
 | Fase 3 | Integración con SQL Server | ✅ Completado | 2026-05-05 |
 | Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado | 2026-05-05 |
-| Fase 5 | Modelo predictivo | ⬜ Pendiente | — |
+| Fase 5 | Modelo predictivo | ✅ Completado | 2026-05-05 |
 | Fase 6 | Predicciones y almacenamiento de resultados | ⬜ Pendiente | — |
 | Fase 7 | Notebook académico | ⬜ Pendiente | — |
 | Fase 8 | Documentación final | ⬜ Pendiente | — |
@@ -158,11 +158,15 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Script entrenamiento | `scripts/05_entrenamiento_modelo.py` | ⬜ |
-| Modelo guardado | `models/modelo_calidad_aire.pkl` | ⬜ |
-| Matriz de confusión | `reports/img/matriz_confusion.png` | ⬜ |
-| Importancia de variables | `reports/img/importancia_variables.png` | ⬜ |
-| Métricas en SQL Server | Tabla `MetricasModelo` | ⬜ |
+| Script entrenamiento | `scripts/05_entrenamiento_modelo.py` | ✅ |
+| Modelo guardado | `models/modelo_calidad_aire.pkl` | ✅ |
+| Metadata del modelo | `models/metadata_modelo_calidad_aire.json` | ✅ |
+| Documentación ML | `docs/modelo_predictivo.md` | ✅ |
+| Matriz de confusión | `reports/img/matriz_confusion_modelo.png` | ✅ |
+| Comparación accuracy | `reports/img/comparacion_modelos_accuracy.png` | ✅ |
+| Comparación F1 | `reports/img/comparacion_modelos_f1.png` | ✅ |
+| Importancia de variables | `reports/img/importancia_variables.png` | N/A (mejor modelo: Regresión Logística) |
+| Métricas en SQL Server | Tabla `MetricasModelo` (4 filas) | ✅ |
 
 ---
 

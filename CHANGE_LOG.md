@@ -5,6 +5,79 @@
 
 ---
 
+## [2026-05-05 23:59] Fase 5 — Modelo predictivo
+
+### Acción realizada
+Implementación del pipeline de entrenamiento y evaluación de modelos predictivos para el
+proyecto SIAQ. Se creó `scripts/05_entrenamiento_modelo.py` que entrena y compara 4 modelos
+de clasificación (Árbol de Decisión, Random Forest, Regresión Logística, KNN) usando las
+12 variables predictoras del dataset limpio. El modelo con mejor F1-score macro se selecciona
+automáticamente, se guarda como `.pkl` con joblib, y sus métricas se registran en SQL Server
+(tabla `MetricasModelo`) junto con el log de ejecución en `EjecucionesProceso`.
+Se creó `docs/modelo_predictivo.md` con documentación completa: variables, métricas,
+limitaciones y consideraciones éticas.
+
+### Archivos creados
+- `scripts/05_entrenamiento_modelo.py` — Pipeline de entrenamiento (490 líneas): 4 modelos, selección por F1 macro, exportación pkl + JSON
+- `docs/modelo_predictivo.md` — Documentación completa del modelo (13 secciones)
+- `models/modelo_calidad_aire.pkl` — Mejor modelo serializado (Regresión Logística + Pipeline StandardScaler)
+- `models/metadata_modelo_calidad_aire.json` — Metadatos del entrenamiento
+
+### Archivos actualizados
+- `README.md` — Actualizado: sección "Modelo predictivo" + Fase 5 marcada ✅
+- `docs/plan_maestro.md` — Actualizado: Fase 5 marcada como completada
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 5
+
+### Gráficos generados (reports/img/)
+
+| Archivo | Descripción |
+|---|---|
+| `matriz_confusion_modelo.png` | Evaluación del mejor modelo (Regresión Logística) por clase |
+| `comparacion_modelos_accuracy.png` | Accuracy de los 4 modelos en barras |
+| `comparacion_modelos_f1.png` | F1-score macro de los 4 modelos en barras |
+
+> `importancia_variables.png` no generado — el mejor modelo (Regresión Logística) no expone `feature_importances_`.
+
+### Resultados del entrenamiento
+
+| Modelo | Accuracy | F1 Macro | Precision Macro | Recall Macro |
+|---|---:|---:|---:|---:|
+| Árbol de Decisión | 0.9670 | 0.7105 | 0.7135 | 0.7079 |
+| Random Forest | 0.9835 | 0.7224 | 0.7234 | 0.7215 |
+| **Regresión Logística** | 0.9725 | **0.7233** | 0.7173 | 0.7306 |
+| KNN | 0.8846 | 0.6316 | 0.6830 | 0.6037 |
+
+**Modelo seleccionado:** Regresión Logística (F1-score macro = 0.7233)
+
+### SQL Server actualizado
+
+| Tabla | Registros nuevos | Descripción |
+|---|---:|---|
+| `MetricasModelo` | 4 | Una fila por modelo evaluado (EsModeloActivo=1 para Regresión Logística) |
+| `EjecucionesProceso` | 1 | Ejecución del script 05 (IdEjecucion=2, Completado, ~0.74s) |
+
+### Motivo
+El modelo predictivo es el núcleo del proyecto SIAQ. Sin él, no es posible generar
+predicciones de calidad del aire ni cumplir el objetivo principal del sistema.
+Comparar 4 algoritmos distintos garantiza metodología científica rigurosa y selección
+objetiva del mejor clasificador para los datos disponibles.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 6: Predicciones y almacenamiento de resultados**.
+
+Acciones de la Fase 6:
+1. Usar el agente `ml-engineer` y la skill `machine-learning-workflow`.
+2. Crear `scripts/06_generar_predicciones.py` que carga el modelo `.pkl`.
+3. Generar predicciones sobre el dataset procesado.
+4. Registrar predicciones en SQL Server (tabla `Predicciones`).
+5. Actualizar `CHANGE_LOG.md` y `plan_maestro.md`.
+6. Hacer commit: `feat: agrega generación de predicciones y almacenamiento SIAQ`.
+
+---
+
 ## [2026-05-05 23:50] Fase 4 — Análisis exploratorio y visualizaciones
 
 ### Acción realizada

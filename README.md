@@ -1,6 +1,6 @@
 # SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito
 
-**Estado actual del proyecto:** Fase 4 completada — Análisis exploratorio y visualizaciones  
+**Estado actual del proyecto:** Fase 5 completada — Modelo predictivo  
 **Tipo:** Prototipo funcional académico  
 **Horas planificadas:** 340 horas  
 **Última actualización:** 2026-05-05
@@ -272,6 +272,55 @@ Ver `docs/analisis_exploratorio.md` para interpretaciones detalladas de cada gr�
 
 ---
 
+## Modelo predictivo
+
+### Ejecutar el entrenamiento
+
+```bash
+# Paso previo: asegurarse de tener el dataset procesado
+python scripts/03_limpieza_datos.py --solo-ejemplo
+
+# Entrenar y comparar los 4 modelos
+python scripts/05_entrenamiento_modelo.py
+```
+
+### Modelos comparados
+
+| Modelo | Accuracy | F1 Macro |
+|---|---:|---:|
+| Árbol de Decisión | 0.9670 | 0.7105 |
+| Random Forest | 0.9835 | 0.7224 |
+| **Regresión Logística** | 0.9725 | **0.7233** |
+| KNN | 0.8846 | 0.6316 |
+
+**Modelo seleccionado:** Regresión Logística (F1-score macro más alto = 0.7233)
+
+### Archivos generados
+
+| Archivo | Descripción |
+|---|---|
+| `models/modelo_calidad_aire.pkl` | Modelo guardado con joblib (Pipeline + imputer) |
+| `models/metadata_modelo_calidad_aire.json` | Metadatos: nombre, métricas, variables, distribución de clases |
+| `reports/img/matriz_confusion_modelo.png` | Evaluación del mejor modelo por clase |
+| `reports/img/comparacion_modelos_accuracy.png` | Comparación visual de accuracy entre modelos |
+| `reports/img/comparacion_modelos_f1.png` | Comparación visual de F1-score entre modelos |
+| `reports/img/importancia_variables.png` | Importancia de variables (solo para árbol/Random Forest) |
+
+### Métricas en SQL Server
+
+Las métricas de los 4 modelos se registran automáticamente en la tabla `dbo.MetricasModelo`.
+Consulta desde SSMS:
+
+```sql
+SELECT NombreModelo, Accuracy, F1ScoreMacro, EsModeloActivo
+FROM dbo.MetricasModelo
+ORDER BY F1ScoreMacro DESC;
+```
+
+Ver `docs/modelo_predictivo.md` para documentación completa: variables, métricas, limitaciones y consideraciones éticas.
+
+---
+
 ## Ejecución por fases
 
 ```bash
@@ -318,7 +367,7 @@ jupyter notebook
 | Fase 2 | Pipeline de datos | ✅ Completado |
 | Fase 3 | Integración con SQL Server | ✅ Completado |
 | Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado |
-| Fase 5 | Modelo predictivo | ⬜ Pendiente |
+| Fase 5 | Modelo predictivo | ✅ Completado |
 | Fase 6 | Predicciones y almacenamiento | ⬜ Pendiente |
 | Fase 7 | Notebook académico | ⬜ Pendiente |
 | Fase 8 | Documentación final | ⬜ Pendiente |
