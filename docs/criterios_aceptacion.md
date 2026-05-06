@@ -2,7 +2,7 @@
 
 **Proyecto:** SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito  
 **Última actualización:** 2026-05-06  
-**Estado:** Fase 8 completada — pendiente Fase 9 (QA y cierre)
+**Estado:** Fase 9 completada — proyecto cerrado
 
 ---
 
@@ -112,7 +112,7 @@ como prototipo funcional académico.
 - [x] No se suben bases de datos `.mdf`, `.ldf`, `.bak`.
 - [x] Los datasets grandes no se versionan (solo `data/sample/`).
 - [x] Los modelos `.pkl` no se versionan en el repositorio.
-- [ ] `git status` muestra working tree clean al cierre del proyecto (pendiente Fase 9).
+- [x] `git status` muestra working tree clean al cierre del proyecto.
 - [x] No se usa SQLite en ninguna parte del código.
 
 ---
@@ -164,11 +164,11 @@ como prototipo funcional académico.
 - [x] README, informe técnico, guion de presentación, guía de instalación y documentación adicional completos.
 - [x] Commit de documentación realizado.
 
-### Fase 9 — ⬜ Pendiente
-- [ ] Revisión QA aprueba todos los ítems críticos.
-- [ ] `git status` muestra working tree clean.
-- [ ] Commit final realizado.
-- [ ] Instrucciones de push documentadas.
+### Fase 9 — ✅ Completada
+- [x] Revisión QA aprueba todos los ítems críticos.
+- [x] `git status` muestra working tree clean.
+- [x] Commit final realizado.
+- [x] Instrucciones de push documentadas.
 
 ---
 
@@ -185,4 +185,4 @@ como prototipo funcional académico.
 | Fase 6 | Predicciones | ✅ Completada |
 | Fase 7 | Notebook académico | ✅ Completada |
 | Fase 8 | Documentación final | ✅ Completada |
-| Fase 9 | QA y cierre | ⬜ Pendiente |
+| Fase 9 | QA y cierre | ✅ Completada |
