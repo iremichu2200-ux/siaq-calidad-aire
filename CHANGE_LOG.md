@@ -5,6 +5,74 @@
 
 ---
 
+## [2026-05-05 23:50] Fase 4 — Análisis exploratorio y visualizaciones
+
+### Acción realizada
+Implementación del análisis exploratorio de datos del proyecto SIAQ. Se creó
+`scripts/07_visualizaciones.py` que lee el dataset limpio `data/processed/dataset_modelo.csv`
+y genera 10 visualizaciones profesionales guardadas como PNG en `reports/img/`.
+El script usa pandas, matplotlib y seaborn. Cada gráfico tiene una función
+separada con try/except y el orquestador muestra un resumen final con conteos.
+Se creó `docs/analisis_exploratorio.md` explicando el AED, las variables, los
+gráficos generados, su interpretación y los patrones esperados para Quito.
+Se actualizaron `README.md` y `docs/plan_maestro.md` para reflejar el avance.
+
+### Archivos creados
+- `scripts/07_visualizaciones.py` — Creado: 10 funciones de visualización + orquestador (330 líneas)
+- `docs/analisis_exploratorio.md` — Creado: documentación del AED (interpretaciones, variables, patrones)
+
+### Archivos actualizados
+- `README.md` — Actualizado: sección "Análisis exploratorio y visualizaciones" + Fase 4 marcada ✅
+- `docs/plan_maestro.md` — Actualizado: Fase 4 marcada como completada
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 4
+
+### Gráficos generados (reports/img/)
+
+| N° | Archivo | Tipo | Variables |
+|---|---|---|---|
+| 1 | `evolucion_pm25.png` | Línea temporal | PM2.5 vs fecha, 3 umbrales EPA |
+| 2 | `evolucion_pm10.png` | Línea temporal | PM10 vs fecha, guía OMS |
+| 3 | `promedio_pm25_estacion.png` | Barras horizontales | PM2.5 promedio por estación |
+| 4 | `promedio_pm10_estacion.png` | Barras horizontales | PM10 promedio por estación |
+| 5 | `promedio_mensual_pm25.png` | Barras + línea | PM2.5 mensual (todo el período) |
+| 6 | `promedio_mensual_pm10.png` | Barras + línea | PM10 mensual (todo el período) |
+| 7 | `relacion_temperatura_pm25.png` | Scatter | Temperatura vs PM2.5, coloreado por categoría |
+| 8 | `relacion_viento_pm25.png` | Scatter | Velocidad viento vs PM2.5, coloreado por categoría |
+| 9 | `matriz_correlacion.png` | Heatmap Pearson | 11 variables numéricas |
+| 10 | `distribucion_categoria_calidad_aire.png` | Barras verticales | Conteo y % por categoría |
+
+### Resultado de ejecución
+```
+Graficos generados   : 10
+Graficos fallidos    : 0
+Tiempo de ejecucion  : 2.6 segundos
+Estado               : OK - Todos los graficos generados correctamente
+```
+
+### Motivo
+El análisis exploratorio es la etapa que conecta los datos limpios con el modelo
+predictivo. Sin él, no es posible entender los patrones de contaminación, detectar
+anomalías ni justificar la selección de features. Los 10 gráficos son el material
+visual principal del informe técnico y del notebook académico.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 5: Modelo predictivo**.
+
+Acciones de la Fase 5:
+1. Usar el agente `ml-engineer` y la skill `machine-learning-workflow`.
+2. Crear `scripts/05_entrenamiento_modelo.py`.
+3. Entrenar y comparar: Árbol de decisión, Random Forest, Regresión logística.
+4. Generar `reports/img/matriz_confusion.png` e `importancia_variables.png`.
+5. Guardar el mejor modelo en `models/modelo_calidad_aire.pkl`.
+6. Registrar métricas en SQL Server (tabla `MetricasModelo`).
+7. Actualizar `CHANGE_LOG.md` y `plan_maestro.md`.
+8. Hacer commit: `feat: agrega modelo predictivo Random Forest SIAQ`.
+
+---
+
 ## [2026-05-05 20:30] Fase 3 — Integración con SQL Server
 
 ### Acción realizada

@@ -557,8 +557,7 @@ BEGIN
         ROUND(MAX(m.PM25), 4)           AS MaxPM25,
         ROUND(MIN(m.PM25), 4)           AS MinPM25,
         ROUND(AVG(m.PM10), 4)           AS PromedioPM10,
-        ROUND(AVG(m.Temperatura), 4)
-            AS PromedioTemperatura      -- Requiere JOIN con VariablesMeteorologicas si se quiere
+        ROUND(AVG(m.CO), 4)            AS PromedioCO
     FROM dbo.MedicionesCalidadAire m
     INNER JOIN dbo.Estaciones e
         ON m.IdEstacion = e.IdEstacion

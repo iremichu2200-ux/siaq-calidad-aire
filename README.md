@@ -1,6 +1,6 @@
 # SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito
 
-**Estado actual del proyecto:** Fase 3 completada — Pipeline de datos + Integración con SQL Server  
+**Estado actual del proyecto:** Fase 4 completada — Análisis exploratorio y visualizaciones  
 **Tipo:** Prototipo funcional académico  
 **Horas planificadas:** 340 horas  
 **Última actualización:** 2026-05-05
@@ -229,6 +229,49 @@ engine.dispose()
 
 ---
 
+## Análisis exploratorio y visualizaciones
+
+### Ejecutar el script de visualizaciones
+
+```bash
+# Asegurarse de tener el dataset procesado (si aún no existe)
+python scripts/03_limpieza_datos.py --solo-ejemplo
+
+# Generar las 10 visualizaciones
+python scripts/07_visualizaciones.py
+```
+
+### Dónde se guardan los gráficos
+
+Todos los archivos PNG se guardan en `reports/img/`. Si la carpeta no existe, el script la crea automáticamente.
+
+### Gráficos generados
+
+| Archivo | Descripción | Uso en el informe |
+|---|---|---|
+| `evolucion_pm25.png` | Evolución temporal del PM2.5 con umbrales EPA | Sección análisis temporal |
+| `evolucion_pm10.png` | Evolución temporal del PM10 con guía OMS | Sección análisis temporal |
+| `promedio_pm25_estacion.png` | Promedio de PM2.5 por estación REMMAQ | Sección comparación espacial |
+| `promedio_pm10_estacion.png` | Promedio de PM10 por estación REMMAQ | Sección comparación espacial |
+| `promedio_mensual_pm25.png` | Promedio mensual de PM2.5 (todo el período) | Sección estacionalidad |
+| `promedio_mensual_pm10.png` | Promedio mensual de PM10 (todo el período) | Sección estacionalidad |
+| `relacion_temperatura_pm25.png` | Scatter temperatura vs PM2.5 por categoría | Sección variables meteorológicas |
+| `relacion_viento_pm25.png` | Scatter velocidad del viento vs PM2.5 | Sección variables meteorológicas |
+| `matriz_correlacion.png` | Heatmap de correlación entre variables numéricas | Sección selección de features |
+| `distribucion_categoria_calidad_aire.png` | Distribución de categorías de calidad | Sección balance del dataset |
+
+### Para qué sirven dentro del informe
+
+Los gráficos del análisis exploratorio cumplen tres funciones clave en el proyecto:
+
+1. **Describir los datos:** permiten mostrar la distribución, variación temporal y diferencias espaciales de los contaminantes sin necesidad de leer las tablas numéricas.
+2. **Apoyar decisiones de modelado:** la matriz de correlación y el gráfico de distribución de categorías informan la selección de features y la elección de la métrica de evaluación del modelo.
+3. **Comunicar resultados:** son las imágenes principales del informe técnico y del notebook académico, y permiten a audiencias no técnicas entender el impacto ambiental del proyecto.
+
+Ver `docs/analisis_exploratorio.md` para interpretaciones detalladas de cada gráfico.
+
+---
+
 ## Ejecución por fases
 
 ```bash
@@ -274,7 +317,7 @@ jupyter notebook
 | Fase 1 | Diseño técnico y base de datos SQL Server | ✅ Completado |
 | Fase 2 | Pipeline de datos | ✅ Completado |
 | Fase 3 | Integración con SQL Server | ✅ Completado |
-| Fase 4 | Análisis exploratorio y visualizaciones | ⬜ Pendiente |
+| Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado |
 | Fase 5 | Modelo predictivo | ⬜ Pendiente |
 | Fase 6 | Predicciones y almacenamiento | ⬜ Pendiente |
 | Fase 7 | Notebook académico | ⬜ Pendiente |

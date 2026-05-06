@@ -15,7 +15,7 @@
 | Fase 1 | Diseño técnico y base de datos SQL Server | ✅ Completado | 2026-05-05 |
 | Fase 2 | Pipeline de datos | ✅ Completado | 2026-05-05 |
 | Fase 3 | Integración con SQL Server | ✅ Completado | 2026-05-05 |
-| Fase 4 | Análisis exploratorio y visualizaciones | ⬜ Pendiente | — |
+| Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado | 2026-05-05 |
 | Fase 5 | Modelo predictivo | ⬜ Pendiente | — |
 | Fase 6 | Predicciones y almacenamiento de resultados | ⬜ Pendiente | — |
 | Fase 7 | Notebook académico | ⬜ Pendiente | — |
@@ -131,11 +131,18 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Script visualizaciones | `scripts/07_visualizaciones.py` | ⬜ |
-| Gráfico PM2.5 temporal | `reports/img/grafico_pm25_fecha.png` | ⬜ |
-| Gráfico PM10 temporal | `reports/img/grafico_pm10_fecha.png` | ⬜ |
-| Gráfico por estación | `reports/img/grafico_contaminacion_estacion.png` | ⬜ |
-| Matriz de correlación | `reports/img/matriz_correlacion.png` | ⬜ |
+| Script visualizaciones | `scripts/07_visualizaciones.py` | ✅ |
+| Gráfico PM2.5 temporal | `reports/img/evolucion_pm25.png` | ✅ |
+| Gráfico PM10 temporal | `reports/img/evolucion_pm10.png` | ✅ |
+| Gráfico promedio PM2.5 por estación | `reports/img/promedio_pm25_estacion.png` | ✅ |
+| Gráfico promedio PM10 por estación | `reports/img/promedio_pm10_estacion.png` | ✅ |
+| Promedio mensual PM2.5 | `reports/img/promedio_mensual_pm25.png` | ✅ |
+| Promedio mensual PM10 | `reports/img/promedio_mensual_pm10.png` | ✅ |
+| Relación temperatura vs PM2.5 | `reports/img/relacion_temperatura_pm25.png` | ✅ |
+| Relación viento vs PM2.5 | `reports/img/relacion_viento_pm25.png` | ✅ |
+| Matriz de correlación | `reports/img/matriz_correlacion.png` | ✅ |
+| Distribución de categorías | `reports/img/distribucion_categoria_calidad_aire.png` | ✅ |
+| Documentación AED | `docs/analisis_exploratorio.md` | ✅ |
 
 ---
 
