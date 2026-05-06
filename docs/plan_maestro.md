@@ -3,7 +3,7 @@
 **Proyecto:** SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito  
 **Tipo:** Prototipo funcional académico  
 **Horas totales:** 340 horas  
-**Última actualización:** 2026-05-05  
+**Última actualización:** 2026-05-06  
 
 ---
 
@@ -19,7 +19,7 @@
 | Fase 5 | Modelo predictivo | ✅ Completado | 2026-05-05 |
 | Fase 6 | Predicciones y almacenamiento de resultados | ✅ Completado | 2026-05-06 |
 | Fase 7 | Notebook académico | ✅ Completado | 2026-05-06 |
-| Fase 8 | Documentación final | ⬜ Pendiente | — |
+| Fase 8 | Documentación final | ✅ Completado | 2026-05-06 |
 | Fase 9 | Revisión QA y cierre | ⬜ Pendiente | — |
 
 ---
@@ -218,10 +218,16 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| README completo | `README.md` | ⬜ |
-| Informe técnico | `reports/informe_tecnico_base.md` | ⬜ |
-| Guion presentación | `reports/guia_presentacion_video.md` | ⬜ |
-| Guía instalación | `docs/guia_instalacion.md` | ⬜ |
+| README completo (26 secciones) | `README.md` | ✅ |
+| Informe técnico (17 secciones + 5 anexos) | `reports/informe_tecnico_base.md` | ✅ |
+| Guion presentación (12 diapositivas) | `reports/guia_presentacion_video.md` | ✅ |
+| Guía instalación (10 pasos) | `docs/guia_instalacion.md` | ✅ |
+| Arquitectura extendida | `docs/arquitectura.md` | ✅ |
+| Manual de usuario | `docs/manual_usuario.md` | ✅ |
+| Manual técnico | `docs/manual_tecnico.md` | ✅ |
+| Fuentes de datos extendido | `docs/fuentes_datos.md` | ✅ |
+| Criterios de aceptación actualizados | `docs/criterios_aceptacion.md` | ✅ |
+| Documentación notebook | `docs/notebook_academico.md` | ✅ |
 
 ---
 

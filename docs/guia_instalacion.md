@@ -1,27 +1,33 @@
 # Guía de Instalación — SIAQ
 
 **Proyecto:** SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito  
-**Última actualización:** 2026-05-05  
+**Versión:** 1.1  
+**Última actualización:** 2026-05-06
 
 ---
 
 ## Requisitos previos
 
-Antes de instalar el proyecto, verificar que el sistema tenga:
+Verificar que el sistema tenga instalados los siguientes componentes antes de continuar:
 
-| Componente | Versión mínima | Notas |
+| Componente | Versión mínima | Dónde obtenerlo |
 |---|---|---|
-| Python | 3.9+ | Recomendado: 3.11 |
-| SQL Server | 2017+ | Express es suficiente para el proyecto |
-| ODBC Driver | 17 o 18 | Para SQL Server |
-| Git | 2.x | Para clonar y versionar |
-| Jupyter Notebook | Incluido en requirements | Se instala con pip |
+| **Python** | 3.9+ (recomendado 3.11) | python.org |
+| **SQL Server** | 2017+ o LocalDB (Express incluye LocalDB) | microsoft.com/sql-server |
+| **ODBC Driver for SQL Server** | 17 o 18 | microsoft.com/download |
+| **SQL Server Management Studio (SSMS)** | Última versión | aka.ms/ssmsfullsetup |
+| **Git** | 2.x | git-scm.com |
+| **Visual Studio Code** | Última versión | code.visualstudio.com |
+| **Jupyter Notebook** | Incluido en requirements.txt | Se instala con pip |
+
+> **Nota LocalDB:** Si usa SQL Server LocalDB (incluido en VS, VS Code tools o SQL Express),
+> el servidor es `(localdb)\MSSQLLocalDB` y no requiere usuario/contraseña (Windows Auth).
 
 ---
 
-## Paso 1: Clonar o descargar el proyecto
+## Paso 1 — Clonar o descargar el proyecto
 
-**Opción A: Clonar desde GitHub (si ya está publicado)**
+**Opción A: Clonar desde GitHub**
 
 ```bash
 git clone https://github.com/TU_USUARIO/siaq-calidad-aire-sqlserver.git
@@ -31,28 +37,32 @@ cd siaq-calidad-aire-sqlserver
 **Opción B: Descargar ZIP desde GitHub**
 
 1. Ir al repositorio en GitHub.
-2. Click en "Code" → "Download ZIP".
+2. Click en `Code` → `Download ZIP`.
 3. Descomprimir en la carpeta de proyectos.
-4. Abrir terminal y navegar a la carpeta.
+4. Abrir terminal y navegar a la carpeta descomprimida.
 
 ---
 
-## Paso 2: Crear entorno virtual de Python
+## Paso 2 — Crear entorno virtual de Python
+
+Se recomienda usar un entorno virtual para aislar las dependencias del proyecto:
 
 ```bash
-# Crear entorno virtual
+# Crear el entorno virtual
 python -m venv venv
 
-# Activar en Windows
+# Activar en Windows (CMD o PowerShell)
 venv\Scripts\activate
 
-# Activar en macOS/Linux
+# Activar en macOS / Linux
 source venv/bin/activate
 ```
 
+Verificar que el entorno está activo: el prompt del terminal debe mostrar `(venv)`.
+
 ---
 
-## Paso 3: Instalar dependencias
+## Paso 3 — Instalar dependencias
 
 ```bash
 pip install -r requirements.txt
@@ -61,157 +71,250 @@ pip install -r requirements.txt
 **Verificar instalación:**
 
 ```bash
-python -c "import pandas, sklearn, sqlalchemy, pyodbc; print('OK')"
+python -c "import pandas, numpy, sklearn, sqlalchemy, pyodbc, matplotlib, seaborn, joblib; print('Todas las dependencias OK')"
 ```
 
 ---
 
-## Paso 4: Instalar ODBC Driver para SQL Server
+## Paso 4 — Instalar ODBC Driver para SQL Server
+
+Si aún no está instalado:
 
 **Windows:**
-
-1. Descargar "ODBC Driver 17 for SQL Server" desde Microsoft.
-2. Ejecutar el instalador `.msi`.
-3. Verificar instalación:
+1. Descargar "Microsoft ODBC Driver 17 for SQL Server" desde:
+   `https://aka.ms/downloadmsodbcsql`
+2. Ejecutar el instalador `.msi` como administrador.
+3. Reiniciar el terminal.
+4. Verificar:
 
 ```python
 import pyodbc
-print([x for x in pyodbc.drivers() if 'SQL Server' in x])
+print([d for d in pyodbc.drivers() if 'SQL Server' in d])
+# Resultado esperado: ['ODBC Driver 17 for SQL Server']
 ```
 
 ---
 
-## Paso 5: Configurar SQL Server
+## Paso 5 — Crear el archivo `.env`
 
-### Verificar que SQL Server esté activo
-
-1. Abrir "SQL Server Configuration Manager".
-2. Verificar que el servicio "SQL Server (MSSQLSERVER)" esté en estado "Running".
-3. Verificar que "SQL Server Browser" esté activo.
-
-### Habilitar autenticación mixta (si se usa usuario y contraseña)
-
-1. Abrir SQL Server Management Studio (SSMS).
-2. Click derecho en el servidor → Properties → Security.
-3. Seleccionar "SQL Server and Windows Authentication mode".
-4. Reiniciar el servicio SQL Server.
-
-### Crear usuario SQL Server (opcional, si no se usa Windows Authentication)
-
-```sql
--- En SSMS, ejecutar como administrador:
-CREATE LOGIN siaq_user WITH PASSWORD = 'TuContraseñaSegura123!';
-CREATE USER siaq_user FOR LOGIN siaq_user;
-ALTER SERVER ROLE sysadmin ADD MEMBER siaq_user;
-```
-
----
-
-## Paso 6: Configurar el archivo `.env`
-
-Copiar el archivo de ejemplo y completar con los valores reales:
+Copiar el archivo de ejemplo y completar con los valores de su entorno:
 
 ```bash
+# Windows
 copy .env.example .env
+
+# macOS / Linux
+cp .env.example .env
 ```
 
-Editar `.env` con los datos de conexión:
+Abrir `.env` con cualquier editor de texto y completar:
+
+### Para SQL Server LocalDB (recomendado para desarrollo local):
 
 ```env
-PROJECT_NAME=SIAQ
-APP_ENV=development
+SQL_SERVER=(localdb)\MSSQLLocalDB
+SQL_DATABASE=SIAQ_CalidadAire
+SQL_USER=
+SQL_PASSWORD=
+SQL_DRIVER=ODBC Driver 17 for SQL Server
+SQL_TRUST_SERVER_CERTIFICATE=yes
+SQL_ENCRYPT=no
+```
 
-SQL_SERVER=localhost
+### Para SQL Server Express o instancia completa con usuario/contraseña:
+
+```env
+SQL_SERVER=localhost\SQLEXPRESS
 SQL_DATABASE=SIAQ_CalidadAire
 SQL_USER=siaq_user
 SQL_PASSWORD=TuContraseñaSegura123!
 SQL_DRIVER=ODBC Driver 17 for SQL Server
 SQL_TRUST_SERVER_CERTIFICATE=yes
 SQL_ENCRYPT=no
-
-DATA_RAW_PATH=data/raw
-DATA_PROCESSED_PATH=data/processed
-DATA_SAMPLE_PATH=data/sample
-MODELS_PATH=models
-REPORTS_IMG_PATH=reports/img
 ```
 
-> **Importante:** Nunca subir el archivo `.env` al repositorio. Ya está en `.gitignore`.
+> **Seguridad:** Nunca incluya contraseñas reales en el repositorio.
+> El archivo `.env` ya está en `.gitignore`.
 
 ---
 
-## Paso 7: Crear la base de datos en SQL Server
+## Paso 6 — Configurar SQL Server
 
-Abrir SQL Server Management Studio y ejecutar los scripts en orden:
+### Verificar que el servicio está activo
 
+**Para LocalDB:**
 ```bash
-# En SSMS, ejecutar estos archivos en orden:
-1. database/01_crear_base_datos.sql
-2. database/02_crear_tablas.sql
-3. database/03_indices.sql
-4. database/04_procedimientos.sql
-5. database/05_consultas_validacion.sql
+sqllocaldb info MSSQLLocalDB
+sqllocaldb start MSSQLLocalDB
 ```
 
----
+**Para SQL Server Express / completo:**
+1. Abrir "Administrador de servicios de Windows" (`services.msc`).
+2. Verificar que "SQL Server (MSSQLSERVER)" o "SQL Server (SQLEXPRESS)" esté en estado `En ejecución`.
+3. Si está detenido, hacer click derecho → Iniciar.
 
-## Paso 8: Agregar datos
+### Habilitar autenticación mixta (solo si usa usuario/contraseña)
 
-**Opción A: Datos reales**
-
-1. Descargar datos de REMMAQ Quito.
-2. Descargar datos meteorológicos de NASA POWER.
-3. Guardar en `data/raw/calidad_aire_original.csv` y `data/raw/clima_original.csv`.
-
-**Opción B: Dataset de ejemplo (recomendado para pruebas)**
-
-El dataset de ejemplo ya está disponible en `data/sample/muestra_datos.csv`.  
-Los scripts están configurados para usar este dataset si no existen datos en `data/raw/`.
+1. Abrir SSMS → conectar con Windows Authentication.
+2. Click derecho en el servidor → Propiedades → Seguridad.
+3. Seleccionar "SQL Server and Windows Authentication mode".
+4. Reiniciar el servicio SQL Server.
 
 ---
 
-## Paso 9: Ejecutar el proyecto por fases
+## Paso 7 — Ejecutar scripts SQL en SQL Server
+
+Abrir SSMS (o Azure Data Studio), conectarse al servidor y ejecutar los siguientes
+archivos en **este orden exacto**:
+
+```
+1. database/01_crear_base_datos.sql   → Crea la base SIAQ_CalidadAire
+2. database/02_crear_tablas.sql       → Crea las 6 tablas con PK y FK
+3. database/03_indices.sql            → Crea los índices de rendimiento
+4. database/04_procedimientos.sql     → Crea los 10 stored procedures
+```
+
+**Cómo ejecutar en SSMS:**
+1. File → Open → File → seleccionar el script `.sql`.
+2. Verificar que la conexión es al servidor correcto.
+3. Click en `Execute` (F5).
+4. Verificar que el script muestra "Command(s) completed successfully".
+
+---
+
+## Paso 8 — Ejecutar los scripts Python del pipeline
+
+Ejecutar en este orden desde la raíz del proyecto con el entorno virtual activado:
 
 ```bash
-# Fase 2: Configuración y limpieza de datos
+# 1. Verificar la configuración y conexión
 python scripts/01_configuracion.py
-python scripts/02_recoleccion_datos.py
-python scripts/03_limpieza_datos.py
 
-# Fase 3: Integración con SQL Server
+# 2. Generar el dataset limpio desde los datos de muestra
+python scripts/03_limpieza_datos.py --solo-ejemplo
+
+# 3. Cargar los datos en SQL Server
 python scripts/04_integracion_sql_server.py
 
-# Fase 4-5: Análisis, visualizaciones y modelo
+# 4. Generar visualizaciones del análisis exploratorio
 python scripts/07_visualizaciones.py
+
+# 5. Entrenar los modelos y seleccionar el mejor
 python scripts/05_entrenamiento_modelo.py
 
-# Fase 6: Predicciones
+# 6. Generar predicciones y almacenarlas en SQL Server
 python scripts/06_generar_predicciones.py
 ```
 
+**Resultado esperado de cada script:**
+
+| Script | Resultado |
+|---|---|
+| `01_configuracion.py` | "Configuración cargada correctamente" |
+| `03_limpieza_datos.py` | "Dataset guardado: data/processed/dataset_modelo.csv — 910 filas" |
+| `04_integracion_sql_server.py` | "Estaciones: 7, Mediciones: 910, Variables met.: 130" |
+| `07_visualizaciones.py` | "10 gráficos guardados en reports/img/" |
+| `05_entrenamiento_modelo.py` | "Modelo guardado: models/modelo_calidad_aire.pkl" |
+| `06_generar_predicciones.py` | "910 predicciones insertadas en dbo.Predicciones" |
+
 ---
 
-## Paso 10: Ejecutar el notebook
+## Paso 9 — Abrir el notebook académico
 
 ```bash
-# Iniciar Jupyter Notebook
-jupyter notebook
+# Opción A: Jupyter Notebook clásico
+jupyter notebook notebooks/01_analisis_predictivo_calidad_aire.ipynb
 
-# Abrir en el navegador:
-# notebooks/01_analisis_predictivo_calidad_aire.ipynb
+# Opción B: JupyterLab
+jupyter lab notebooks/01_analisis_predictivo_calidad_aire.ipynb
 
-# Ejecutar todas las celdas: Kernel → Restart & Run All
+# Opción C: VS Code (con extensión Jupyter instalada)
+code notebooks/01_analisis_predictivo_calidad_aire.ipynb
 ```
+
+Para ejecutar todas las celdas: **Kernel → Restart & Run All**
+
+---
+
+## Paso 10 — Validar resultados en SQL Server
+
+Abrir SSMS y ejecutar estas consultas de validación:
+
+```sql
+USE SIAQ_CalidadAire;
+
+-- Verificar conteos de cada tabla
+SELECT 'Estaciones' AS Tabla, COUNT(*) AS Total FROM dbo.Estaciones
+UNION ALL
+SELECT 'MedicionesCalidadAire', COUNT(*) FROM dbo.MedicionesCalidadAire
+UNION ALL
+SELECT 'VariablesMeteorologicas', COUNT(*) FROM dbo.VariablesMeteorologicas
+UNION ALL
+SELECT 'MetricasModelo', COUNT(*) FROM dbo.MetricasModelo
+UNION ALL
+SELECT 'Predicciones', COUNT(*) FROM dbo.Predicciones;
+```
+
+**Resultado esperado:**
+
+| Tabla | Total |
+|---|---|
+| Estaciones | 7 |
+| MedicionesCalidadAire | 910 |
+| VariablesMeteorologicas | 130 |
+| MetricasModelo | 4 |
+| Predicciones | 910 |
+
+```sql
+-- Verificar distribución de predicciones
+SELECT CategoriaPredicha, COUNT(*) AS Total
+FROM dbo.Predicciones
+GROUP BY CategoriaPredicha
+ORDER BY Total DESC;
+```
+
+**Resultado esperado:** Moderada=670, Buena=164, Mala=76
 
 ---
 
 ## Solución de problemas comunes
 
-| Problema | Causa probable | Solución |
-|---|---|---|
-| `pyodbc.Error: IM002` | Driver ODBC no instalado | Instalar ODBC Driver 17 for SQL Server |
-| `Login failed for user` | Credenciales incorrectas en `.env` | Verificar usuario y contraseña en SSMS |
-| `Cannot connect to server` | SQL Server no activo | Iniciar servicio SQL Server |
-| `ModuleNotFoundError` | Entorno virtual no activado | Ejecutar `venv\Scripts\activate` |
-| `FileNotFoundError` en CSV | Dataset no colocado en `data/raw/` | Usar dataset de ejemplo en `data/sample/` |
-| Kernel muere en Jupyter | Dataset muy grande | Usar `data/sample/muestra_datos.csv` |
+| Problema | Mensaje de error | Causa probable | Solución |
+|---|---|---|---|
+| **Driver ODBC no encontrado** | `[IM002] Data source name not found` | Driver no instalado | Instalar ODBC Driver 17 for SQL Server |
+| **Error de conexión** | `[28000] Login failed` | Usuario/contraseña incorrectos | Verificar `.env`, usar Windows Auth |
+| **Servidor no encontrado** | `[08001] Cannot open server` | SQL Server no activo | Iniciar servicio o `sqllocaldb start` |
+| **Archivo `.env` no encontrado** | `FileNotFoundError: .env` | No se creó el archivo | `copy .env.example .env` |
+| **Dataset no encontrado** | `FileNotFoundError: dataset_modelo.csv` | Script 03 no ejecutado | `python scripts/03_limpieza_datos.py --solo-ejemplo` |
+| **Modelo no encontrado** | `FileNotFoundError: modelo_calidad_aire.pkl` | Script 05 no ejecutado | `python scripts/05_entrenamiento_modelo.py` |
+| **Error de permisos en SQL** | `EXECUTE permission denied` | Usuario sin permisos | Otorgar permisos o usar Windows Auth |
+| **Error de módulo faltante** | `ModuleNotFoundError` | pip no ejecutado / venv no activo | `pip install -r requirements.txt` |
+| **Rutas incorrectas en Windows** | `No such file or directory` | Barras invertidas | Usar `Path()` de pathlib o barras `/` |
+| **Base de datos no existe** | `Cannot open database 'SIAQ_CalidadAire'` | Scripts SQL no ejecutados | Ejecutar scripts 01-04 en SSMS |
+
+### Error específico de LocalDB en Windows
+
+Si aparece `(localdb)\MSSQLLocalDB` no encontrado:
+
+```bash
+# Verificar instancias disponibles
+sqllocaldb info
+
+# Iniciar la instancia
+sqllocaldb start MSSQLLocalDB
+
+# Verificar estado
+sqllocaldb info MSSQLLocalDB
+```
+
+### Error de driver en Python
+
+```python
+import pyodbc
+# Ver todos los drivers instalados
+for driver in pyodbc.drivers():
+    print(driver)
+```
+
+Si no aparece "ODBC Driver 17 for SQL Server", descargarlo desde:
+`https://aka.ms/downloadmsodbcsql`

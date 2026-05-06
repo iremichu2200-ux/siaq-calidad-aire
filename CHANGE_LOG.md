@@ -5,6 +5,105 @@
 
 ---
 
+## [2026-05-06 11:00] Fase 8 — Documentación final
+
+### Acción realizada
+Creación y actualización de toda la documentación final del proyecto SIAQ para entrega
+académica y publicación en GitHub. Se crearon o reescribieron completamente 10 archivos
+de documentación cubriendo README completo (26 secciones), informe técnico académico,
+guion de presentación en video, guías de instalación y uso, manuales técnico y de usuario,
+documentación de arquitectura extendida, fuentes de datos, criterios de aceptación y
+plan maestro. Todos los documentos usan español académico y reflejan los resultados
+reales del proyecto (métricas de modelos, conteos de registros, distribuciones).
+
+### Archivos creados
+
+- `reports/informe_tecnico_base.md` — Informe técnico académico completo (portada + resumen +
+  17 secciones numeradas + 5 anexos A-E): planteamiento del problema, objetivos, metodología,
+  diseño BD, pipeline, AED, modelos con tabla de métricas, predicciones, reflexión ética,
+  conclusiones, 10 referencias bibliográficas.
+- `reports/guia_presentacion_video.md` — Guion completo para video de 5-7 minutos: 12
+  diapositivas con texto de locutor, distribución temporal (0:00-7:00), recomendaciones
+  de diseño y consejos de grabación.
+- `docs/manual_usuario.md` — Manual de usuario con 10 pasos del flujo completo, tabla de
+  interpretación de categorías de calidad del aire, recomendaciones de salud y FAQ (5 preguntas).
+- `docs/manual_tecnico.md` — Manual técnico con 13 secciones: dependencias, configuración
+  central, responsabilidades de cada script, variables de entorno, patrones de conexión SQL
+  Server (LocalDB y usuario/contraseña), esquemas de tablas, stored procedures, flujo de
+  entrenamiento (12 pasos), flujo de predicciones (15 pasos), archivos generados, buenas
+  prácticas y troubleshooting.
+- `docs/notebook_academico.md` — Documentación del notebook académico (estructura, rutas,
+  prerrequisitos, diseño por secciones).
+
+### Archivos completamente reescritos
+
+- `README.md` — Reescrito con 26 secciones: descripción, 7 objetivos específicos,
+  planteamiento del problema, alcance, tabla de tecnologías, diagrama ASCII de arquitectura,
+  flujo de 9 pasos, árbol de carpetas, instrucciones de instalación, configuración .env
+  (LocalDB y Express), ejecución de scripts SQL y Python, integración SQL Server,
+  visualizaciones, entrenamiento (tabla comparativa de 4 modelos), predicciones (tabla de
+  resultados), uso del notebook, resumen de resultados, 6 dimensiones éticas, 8 limitaciones,
+  9 mejoras futuras, comandos de push a GitHub, tabla de estado por fases, créditos.
+- `docs/guia_instalacion.md` — Reescrita con 10 pasos completos: requisitos previos, entorno
+  virtual, dependencias, ODBC Driver, .env, SQL Server, scripts SQL (orden 01-04), scripts
+  Python (orden 01→03→04→07→05→06), notebook, validación SQL. Tabla de troubleshooting
+  con 11 problemas comunes + fix LocalDB específico.
+- `docs/criterios_aceptacion.md` — Reescrito con todos los ítems de Fases 0-8 marcados como
+  [x] completados y Fase 9 como [ ] pendiente. Incluye sección de documentación Fase 8 (10 ítems).
+
+### Archivos extendidos
+
+- `docs/arquitectura.md` — Extendido con 6 nuevas secciones: diagrama Python↔SQL Server,
+  árbol de dependencias scripts↔notebook↔reportes, tabla de responsabilidades por carpeta
+  (11 carpetas), tabla de responsabilidades por script (7 scripts), flujo de registro en
+  EjecucionesProceso, flujo detallado de almacenamiento de predicciones (15 pasos).
+- `docs/fuentes_datos.md` — Extendido con 5 nuevas secciones (6-10): importancia de datos
+  públicos, criterios para reemplazar dataset de ejemplo (tabla), variables del dataset final
+  (17 variables con flags de obligatoriedad), formato recomendado del CSV, recomendaciones
+  para futuras cargas de datos.
+
+### Archivos actualizados
+
+- `docs/criterios_aceptacion.md` — Fecha actualizada a 2026-05-06, Fase 8 marcada completada.
+- `docs/plan_maestro.md` — Fase 8 marcada como ✅ Completado | 2026-05-06. Entregables actualizados.
+- `CHANGE_LOG.md` — Este registro.
+
+### Resultados de la documentación
+
+| Documento | Secciones | Líneas aprox. |
+|---|---:|---:|
+| README.md | 26 | ~580 |
+| informe_tecnico_base.md | 17 + 5 anexos | ~620 |
+| guia_presentacion_video.md | 12 diapositivas | ~350 |
+| manual_usuario.md | 10 pasos + FAQ | ~300 |
+| manual_tecnico.md | 13 secciones | ~500 |
+| guia_instalacion.md | 10 pasos + troubleshooting | ~320 |
+| arquitectura.md | 10 secciones | ~290 |
+| fuentes_datos.md | 10 secciones | ~250 |
+| criterios_aceptacion.md | 9 fases | ~190 |
+| notebook_academico.md | — | ~120 |
+
+### Motivo
+La documentación completa es el entregable académico final que permite evaluar el proyecto
+por su calidad técnica, reproducibilidad y rigor metodológico. Sin README completo ni
+informe técnico, el trabajo computacional no es verificable ni transferible. La guía de
+instalación garantiza que cualquier evaluador pueda reproducir el sistema.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 9: Revisión QA y cierre**.
+
+Acciones de la Fase 9:
+1. Usar el agente `qa-reviewer`.
+2. Revisar que ningún archivo contiene credenciales reales o SQLite.
+3. Verificar que `git status` muestra working tree clean.
+4. Crear commit final: `chore: cierre del proyecto SIAQ — revisión QA`.
+5. Ejecutar `git push` al repositorio remoto configurado.
+
+---
+
 ## [2026-05-06 10:00] Fase 7 — Notebook académico
 
 ### Acción realizada

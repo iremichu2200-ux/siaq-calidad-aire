@@ -1,7 +1,7 @@
 # Fuentes de Datos — SIAQ
 
 **Proyecto:** SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito  
-**Última actualización:** 2026-05-05  
+**Última actualización:** 2026-05-06  
 
 ---
 
@@ -151,3 +151,103 @@ Guardar el resultado en `data/raw/clima_original.csv`.
 | velocidad_viento | FLOAT | 3.8 |
 | precipitacion | FLOAT | 0.0 |
 | radiacion_solar | FLOAT | 245.3 |
+
+---
+
+## 6. Importancia de trabajar con datos públicos
+
+El proyecto SIAQ se basa en el uso de **datos ambientales de dominio público**, lo cual
+tiene implicaciones éticas y prácticas importantes:
+
+- **Transparencia:** Los datos de REMMAQ son generados con fondos públicos del Municipio
+  de Quito y están disponibles para el ciudadano. Usarlos respeta el principio de apertura
+  de datos gubernamentales.
+- **Sin datos personales:** Los datos de calidad del aire no contienen información
+  personal identificable. Son mediciones de sensores ambientales, no datos de individuos.
+- **Reproducibilidad:** Cualquier investigador puede obtener los mismos datos de las
+  fuentes originales y verificar o extender los resultados del sistema SIAQ.
+- **Responsabilidad:** Aunque son datos públicos, su uso para decisiones de salud pública
+  debe hacerse con rigor metodológico y con comunicación explícita de las limitaciones del modelo.
+
+---
+
+## 7. Criterios para reemplazar el dataset de ejemplo por datos reales
+
+Para reemplazar el dataset simulado de SIAQ con datos reales de la REMMAQ:
+
+| Criterio | Mínimo requerido |
+|---|---|
+| Número de registros | ≥ 500 registros diarios por estación |
+| Cobertura temporal | ≥ 12 meses continuos |
+| Número de estaciones | ≥ 3 estaciones activas |
+| Contaminantes disponibles | PM2.5 obligatorio; PM10, CO, NO₂ recomendados |
+| Variables meteorológicas | Temperatura y humedad obligatorias |
+| Calidad del dato | < 20% de valores nulos por columna |
+| Cobertura de categorías | Al menos 3 categorías EPA representadas con >10 registros |
+
+Si el dataset real no cumple estos criterios mínimos, se recomienda usar el dataset
+de ejemplo para demostración técnica y explicitar esta limitación en el informe.
+
+---
+
+## 8. Variables esperadas en el dataset final
+
+El archivo `data/processed/dataset_modelo.csv` generado por el pipeline SIAQ debe tener:
+
+| Variable | Tipo | Origen | Obligatoria |
+|---|---|---|---|
+| `fecha` | DATE | REMMAQ / CSV | Sí |
+| `estacion` | STRING | REMMAQ / CSV | Sí |
+| `ciudad` | STRING | Constante "Quito" | Sí |
+| `pm25` | FLOAT (µg/m³) | REMMAQ | Sí (target base) |
+| `pm10` | FLOAT (µg/m³) | REMMAQ | Sí |
+| `co` | FLOAT (ppm) | REMMAQ | Recomendada |
+| `no2` | FLOAT (µg/m³) | REMMAQ | Recomendada |
+| `o3` | FLOAT (µg/m³) | REMMAQ | Recomendada |
+| `so2` | FLOAT (µg/m³) | REMMAQ | Opcional |
+| `temperatura` | FLOAT (°C) | NASA POWER | Sí |
+| `humedad` | FLOAT (%) | NASA POWER | Sí |
+| `velocidad_viento` | FLOAT (m/s) | NASA POWER | Recomendada |
+| `precipitacion` | FLOAT (mm) | NASA POWER | Recomendada |
+| `radiacion_solar` | FLOAT (W/m²) | NASA POWER | Opcional |
+| `mes` | INT (1-12) | Derivada de `fecha` | Generada automáticamente |
+| `anio` | INT | Derivada de `fecha` | Generada automáticamente |
+| `categoria_calidad` | STRING | Derivada de `pm25` + umbrales EPA | Generada automáticamente |
+
+---
+
+## 9. Formato recomendado del CSV para carga
+
+```csv
+fecha,estacion,ciudad,pm25,pm10,co,no2,o3,so2,temperatura,humedad,velocidad_viento,precipitacion,radiacion_solar
+2022-01-01,Cotocollao,Quito,15.3,28.7,0.72,18.4,42.1,3.8,16.2,68.5,3.2,0.0,220.4
+2022-01-01,Carapungo,Quito,22.1,41.2,1.05,25.6,38.9,5.2,15.8,71.3,2.8,0.0,218.9
+```
+
+**Reglas de formato:**
+- Separador: coma (`,`)
+- Encoding: UTF-8
+- Fechas: `YYYY-MM-DD` (ISO 8601)
+- Decimales: punto (`.`) como separador decimal
+- Valores nulos: celda vacía o `NaN` (el pipeline los imputa automáticamente)
+- Sin espacios extra en nombres de columnas
+
+---
+
+## 10. Recomendaciones para futuras cargas de datos
+
+1. **Automatización:** Crear un script de descarga automatizada desde la API de REMMAQ
+   o NASA POWER para actualizar `data/raw/` periódicamente.
+
+2. **Control de calidad previo:** Antes de ejecutar el pipeline, verificar que los
+   nuevos datos tienen la misma estructura de columnas y rangos de valores plausibles.
+
+3. **Versionamiento de datos:** Registrar en el `CHANGE_LOG.md` la fecha y fuente de
+   cada carga de datos real para mantener trazabilidad histórica.
+
+4. **Retención de datos raw:** Guardar siempre una copia del archivo original descargado
+   en `data/raw/` antes de procesar. El pipeline no modifica estos archivos.
+
+5. **Actualización del modelo:** Después de cargar nuevos datos significativos (>3 meses),
+   reentrenar el modelo ejecutando `scripts/05_entrenamiento_modelo.py` y comparar las
+   métricas con la versión anterior antes de reemplazarlo.
