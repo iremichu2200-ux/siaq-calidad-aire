@@ -5,6 +5,69 @@
 
 ---
 
+## [2026-05-06 10:00] Fase 7 — Notebook académico
+
+### Acción realizada
+Creación del notebook académico completo `notebooks/01_analisis_predictivo_calidad_aire.ipynb`
+como entregable académico principal del proyecto SIAQ. El notebook integra en un único
+documento reproducible todo el pipeline: análisis exploratorio, entrenamiento de 4 modelos,
+evaluación, selección del mejor modelo, predicciones y reflexión ética. Está organizado en
+22 secciones que alternan celdas Markdown (narrativa académica) y celdas de código ejecutable.
+Se creó `docs/notebook_academico.md` como documentación de referencia del notebook.
+
+### Archivos creados
+- `notebooks/01_analisis_predictivo_calidad_aire.ipynb` — Notebook académico completo
+  (portada, tabla de contenidos, 22 secciones, 40 celdas Markdown + código)
+- `docs/notebook_academico.md` — Documentación del notebook: estructura, rutas, gráficos,
+  uso, prerrequisitos y diseño académico
+
+### Archivos actualizados
+- `README.md` — Actualizado: sección "Notebook académico" + Fase 7 marcada ✅
+- `docs/plan_maestro.md` — Actualizado: Fase 7 marcada como completada con 2 entregables
+- `CHANGE_LOG.md` — Actualizado: registro de la Fase 7
+
+### Contenido del notebook
+
+| Sección | Tipo | Descripción |
+|---|---|---|
+| Portada + ToC | Markdown | Título, metadatos del proyecto, tabla de contenidos |
+| 1. Introducción | Markdown | Contexto calidad del aire en Quito, justificación ML |
+| 2. Objetivos | Markdown | General + 7 objetivos específicos |
+| 3. Flujo del sistema | Markdown | Diagrama ASCII del pipeline + tabla BD |
+| 4. Importación de librerías | Código | pandas, numpy, sklearn, seaborn, joblib, json |
+| 5. Carga del dataset | Código | Lectura CSV, validación nulls, distribución |
+| 6. Descripción del dataset | Markdown | Tabla de 17 variables por categoría |
+| 7. Limpieza y procesamiento | Código | Pipeline de 8 pasos + estadísticas descriptivas |
+| 8. AED | Código (6 celdas) | 15 gráficos inline: temporal, estación, mensual, corr. |
+| 9. Interpretación AED | Markdown | Hallazgos por figura |
+| 10. Preparación del modelo | Código | 12 features, split 80/20, imputación |
+| 11. Entrenamiento | Código | 4 modelos (DT, RF, LR, KNN) |
+| 12. Evaluación | Código (2 celdas) | Tabla + gráficos + matriz confusión |
+| 13. Selección del mejor modelo | Código | F1-macro, justificación |
+| 14. Carga modelo guardado | Código | Lectura `.pkl` + metadata JSON |
+| 15. Predicciones | Código (2 celdas) | CSV + distribución + histograma confianza |
+| 16. Integración SQL Server | Markdown | Consultas validación, estructura BD |
+| 17. Resultados principales | Markdown | Tabla pipeline completo + observaciones |
+| 18. Reflexión ética | Markdown | 6 dimensiones éticas |
+| 19. Limitaciones | Markdown | 8 limitaciones con implicaciones |
+| 20. Conclusiones | Markdown | 5 conclusiones académicas |
+| 21. Recomendaciones | Markdown | 9 recomendaciones priorizadas |
+| 22. Anexos | Markdown | Repo, scripts, métricas completas, EPA, referencias |
+
+### Motivo
+El notebook es el entregable académico final que demuestra el dominio del pipeline completo
+de ciencia de datos aplicado a calidad del aire. Integra todos los resultados técnicos del
+proyecto con reflexión académica, interpretación de gráficos y análisis ético, constituyendo
+el documento de presentación principal para la evaluación académica.
+
+### Estado
+✅ Completado
+
+### Siguiente paso
+Continuar con la **FASE 8: Documentación final**.
+
+---
+
 ## [2026-05-06 08:16] Fase 6 — Predicciones y almacenamiento de resultados
 
 ### Acción realizada

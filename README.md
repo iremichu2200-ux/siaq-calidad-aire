@@ -1,6 +1,6 @@
 # SIAQ — Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito
 
-**Estado actual del proyecto:** Fase 6 completada — Predicciones y almacenamiento  
+**Estado actual del proyecto:** Fase 7 completada — Notebook académico  
 **Tipo:** Prototipo funcional académico  
 **Horas planificadas:** 340 horas  
 **Última actualización:** 2026-05-05
@@ -387,6 +387,60 @@ Ver `docs/predicciones.md` para documentación completa: variables de entrada, s
 
 ---
 
+## Notebook académico
+
+El notebook `notebooks/01_analisis_predictivo_calidad_aire.ipynb` es el entregable académico
+principal del proyecto. Integra en un solo documento reproducible todas las fases del pipeline:
+análisis exploratorio, entrenamiento de modelos, evaluación y reflexión ética.
+
+### Abrir el notebook
+
+```bash
+# Desde la raíz del proyecto
+jupyter notebook
+
+# O directamente
+jupyter notebook notebooks/01_analisis_predictivo_calidad_aire.ipynb
+```
+
+### Contenido del notebook (22 secciones)
+
+| Sección | Tipo | Descripción |
+|---|---|---|
+| 1. Introducción | Markdown | Contexto de calidad del aire en Quito y motivación |
+| 2. Objetivos | Markdown | Objetivo general y 7 objetivos específicos |
+| 3. Flujo del sistema | Markdown | Diagrama del pipeline de 9 etapas + tabla SQL Server |
+| 4. Importación de librerías | Código | pandas, numpy, matplotlib, seaborn, sklearn, joblib |
+| 5. Carga del dataset | Código | Carga de `dataset_modelo.csv`, validación, distribución |
+| 6. Descripción del dataset | Markdown | Tabla de variables por categoría |
+| 7. Limpieza y procesamiento | Código | Resumen del pipeline de transformaciones |
+| 8. Análisis exploratorio (AED) | Código | 15 gráficos inline: temporal, estacional, correlación |
+| 9. Interpretación del AED | Markdown | Análisis por figura con hallazgos clave |
+| 10. Preparación del modelo | Código | Selección de features, split 80/20, imputación |
+| 11. Entrenamiento de modelos | Código | 4 modelos (DT, RF, LR, KNN) con mismos params que script 05 |
+| 12. Evaluación de modelos | Código | Tabla comparativa, gráficos accuracy/F1, matriz de confusión |
+| 13. Selección del mejor modelo | Código | Justificación del criterio F1-macro sobre accuracy |
+| 14. Carga del modelo guardado | Código | Carga de `.pkl` y display de metadata JSON |
+| 15. Generación de predicciones | Código | Carga de CSV, distribución de categorías, confianza |
+| 16. Integración SQL Server | Markdown | Consultas de validación, estructura de la BD |
+| 17. Resultados principales | Markdown | Tabla de resultados del pipeline completo |
+| 18. Reflexión ética | Markdown | 6 dimensiones éticas: datos, sesgo, supervisión, privacidad |
+| 19. Limitaciones | Markdown | 8 limitaciones con implicaciones |
+| 20. Conclusiones | Markdown | 5 conclusiones académicas |
+| 21. Recomendaciones | Markdown | 9 recomendaciones (corto/mediano/largo plazo) |
+| 22. Anexos | Markdown | Estructura del repo, tabla de scripts, métricas, referencias |
+
+### Prerrequisitos para ejecutar el notebook
+
+Antes de ejecutar el notebook, verificar que existan los archivos:
+- `data/processed/dataset_modelo.csv` (ejecutar `python scripts/03_limpieza_datos.py --solo-ejemplo`)
+- `models/modelo_calidad_aire.pkl` (ejecutar `python scripts/05_entrenamiento_modelo.py`)
+- `data/processed/predicciones_generadas.csv` (ejecutar `python scripts/06_generar_predicciones.py`)
+
+Ver `docs/notebook_academico.md` para detalles sobre la estructura y uso del notebook.
+
+---
+
 ## Ejecución por fases
 
 ```bash
@@ -435,7 +489,7 @@ jupyter notebook
 | Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado |
 | Fase 5 | Modelo predictivo | ✅ Completado |
 | Fase 6 | Predicciones y almacenamiento | ✅ Completado |
-| Fase 7 | Notebook académico | ⬜ Pendiente |
+| Fase 7 | Notebook académico | ✅ Completado |
 | Fase 8 | Documentación final | ⬜ Pendiente |
 | Fase 9 | Revisión QA y cierre | ⬜ Pendiente |
 

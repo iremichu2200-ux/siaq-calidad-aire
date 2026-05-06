@@ -18,7 +18,7 @@
 | Fase 4 | Análisis exploratorio y visualizaciones | ✅ Completado | 2026-05-05 |
 | Fase 5 | Modelo predictivo | ✅ Completado | 2026-05-05 |
 | Fase 6 | Predicciones y almacenamiento de resultados | ✅ Completado | 2026-05-06 |
-| Fase 7 | Notebook académico | ⬜ Pendiente | — |
+| Fase 7 | Notebook académico | ✅ Completado | 2026-05-06 |
 | Fase 8 | Documentación final | ⬜ Pendiente | — |
 | Fase 9 | Revisión QA y cierre | ⬜ Pendiente | — |
 
@@ -202,7 +202,8 @@
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| Notebook completo | `notebooks/01_analisis_predictivo_calidad_aire.ipynb` | ⬜ |
+| Notebook completo | `notebooks/01_analisis_predictivo_calidad_aire.ipynb` | ✅ |
+| Documentación notebook | `docs/notebook_academico.md` | ✅ |
 
 ---
 
