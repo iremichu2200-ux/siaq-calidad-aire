@@ -51,8 +51,10 @@ pública. La presentación debe evidenciar dominio técnico y conciencia crític
 
 **Texto guía para exponer:**
 
-> "Buenos días / buenas tardes. Mi nombre es [nombre] y hoy voy a presentar el proyecto SIAQ:
-> Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito.
+> "Buenos días / buenas tardes. Mi nombre es Irene Michelle Lozano Bayas y hoy voy a presentar
+> el proyecto SIAQ: Sistema Inteligente de Análisis Predictivo de la Calidad del Aire en Quito.
+> Este trabajo corresponde a la Maestría en Ciencia de Datos y Máquinas de Aprendizaje con
+> mención en Inteligencia Artificial de la Universidad Internacional del Ecuador — UIDE.
 >
 > SIAQ es un prototipo funcional académico que integra Python, SQL Server y técnicas de
 > aprendizaje automático para predecir la categoría de calidad del aire en diferentes

@@ -4,22 +4,22 @@
 
 ## Portada
 
-**Universidad:** [Nombre de la Universidad]
+**Universidad:** Universidad Internacional del Ecuador — UIDE
 
-**Facultad / Escuela:** [Nombre de la Facultad o Escuela]
+**Facultad / Escuela:** Facultad de Ingenierías Digitales y Tecnologías Emergentes
 
-**Carrera / Programa:** [Nombre de la Carrera o Programa Académico]
+**Carrera / Programa:** Maestría en Ciencia de Datos y Máquinas de Aprendizaje con mención en Inteligencia Artificial — Online
 
 **Tema del Proyecto:**
 Diseño de un sistema de análisis predictivo y ético de la calidad del aire en Quito mediante inteligencia artificial y SQL Server para la toma de decisiones socioambientales (SIAQ).
 
 **Tipo de Trabajo:** Prototipo Funcional Académico
 
-**Autor:** [Nombre Completo del Estudiante]
+**Autor:** Irene Michelle Lozano Bayas
 
-**Tutor / Docente:** [Nombre del Tutor o Docente]
+**Tutor / Docente:** Mgtr. Karla Mora — Directora de Posgrados
 
-**Fecha:** [Mes, Año]
+**Fecha:** Mayo, 2026
 
 ---
 
