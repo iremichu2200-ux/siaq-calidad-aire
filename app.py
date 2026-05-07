@@ -13,7 +13,6 @@ st.set_page_config(
 )
 
 CSS = """
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
@@ -178,6 +177,33 @@ html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
     margin-top: 36px; line-height: 1.9;
 }
 .uide-footer strong { color: #FFCC00; }
+
+/* ── CRITICAL FIXES: widget labels + selectbox light theme ── */
+label,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] > div {
+    color: #2d3748 !important;
+    font-size: 0.87rem !important;
+    font-weight: 500 !important;
+}
+[data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #1a202c !important;
+    border: 1.5px solid #cbd5e0 !important;
+    border-radius: 8px !important;
+}
+[data-baseweb="select"] svg { fill: #718096 !important; }
+[data-baseweb="select"] span { color: #1a202c !important; }
+[data-baseweb="popover"], [data-baseweb="menu"] { background: #ffffff !important; }
+ul[role="listbox"] {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+}
+li[role="option"] { background: #ffffff !important; color: #1a202c !important; }
+li[role="option"]:hover { background: #fce4ee !important; color: #910048 !important; }
+
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -230,7 +256,7 @@ m = cargar_metricas()
 # ── Hero ──────────────────────────────────────────────────────────────────────
 st.markdown(f"""
 <div class="hero">
-  <div class="hero-badge"><i class="fa-solid fa-wind"></i> &nbsp; Proyecto Académico UIDE 2026</div>
+  <div class="hero-badge">🌬️ &nbsp; Proyecto Académico UIDE 2026</div>
   <div class="hero-title">¿El aire de Quito es<br>seguro para respirar hoy?</div>
   <div class="hero-sub">
     <strong>SIAQ</strong> es un sistema de inteligencia artificial que analiza datos de
@@ -261,7 +287,7 @@ st.markdown(f"""
 # ── ¿Qué es SIAQ? ─────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-circle-question"></i>
+  ❓
   <h3>¿Qué hace SIAQ?</h3>
 </div>
 """, unsafe_allow_html=True)
@@ -283,7 +309,7 @@ for col, (ico_cls, ico, title, text) in zip([col1, col2, col3, col4], cards):
     with col:
         st.markdown(f"""
         <div class="feat-card">
-          <div class="feat-icon {ico_cls}"><i class="fa-solid {ico}"></i></div>
+          <div class="feat-icon {ico_cls}"></div>
           <div class="feat-title">{title}</div>
           <div class="feat-text">{text}</div>
         </div>
@@ -292,7 +318,7 @@ for col, (ico_cls, ico, title, text) in zip([col1, col2, col3, col4], cards):
 # ── ¿Por qué importa? ─────────────────────────────────────────────────────────
 st.markdown("""
 <div class="info-box">
-  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  ℹ️
   <strong>¿Por qué es importante conocer la calidad del aire?</strong><br>
   La contaminación atmosférica causa más de 7 millones de muertes al año a nivel mundial (OMS).
   En Quito, el tráfico vehicular y la actividad industrial generan gases y partículas que afectan
@@ -304,7 +330,7 @@ st.markdown("""
 # ── Cómo clasifica ────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-chart-bar"></i>
+  📊
   <h3>¿Cómo se clasifica la calidad del aire?</h3>
 </div>
 """, unsafe_allow_html=True)
@@ -349,14 +375,14 @@ with col_tabla:
 with col_explica:
     st.markdown("""
     <div class="tip-box">
-      <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+      💡
       <strong>¿Qué es PM2.5?</strong><br>
       Son partículas tan pequeñas que no puedes verlas a simple vista (2.5 micrómetros de diámetro,
       30 veces más pequeñas que un cabello humano). Entran directo a los pulmones y al torrente
       sanguíneo, causando problemas respiratorios y cardíacos.
     </div>
     <div class="tip-box" style="margin-top:12px">
-      <i class="fa-solid fa-magnifying-glass" style="margin-right:8px;"></i>
+      🔍
       <strong>¿Cómo se mide?</strong><br>
       Las estaciones REMMAQ de Quito usan sensores automáticos que miden continuamente
       la concentración de partículas y gases en el aire, reportando en µg/m³ (microgramos
@@ -367,7 +393,7 @@ with col_explica:
 # ── Cómo funciona ─────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-gears"></i>
+  ⚙️
   <h3>¿Cómo funciona el sistema paso a paso?</h3>
 </div>
 <p style="font-size:0.87rem;color:#718096;margin-bottom:16px">
@@ -379,28 +405,28 @@ Imagina SIAQ como una cadena de montaje: cada etapa transforma los datos en info
     <div class="ps-ico">📥</div>
     <div class="ps-name">Recolección</div>
     <div class="ps-desc">Se leen los datos de medición de las 7 estaciones de Quito</div>
-    <div class="ps-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="ps-arrow">›</div>
   </div>
   <div class="ps">
     <div class="ps-num">2</div>
     <div class="ps-ico">🧹</div>
     <div class="ps-name">Limpieza</div>
     <div class="ps-desc">Se corrigen errores y se rellenan datos faltantes</div>
-    <div class="ps-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="ps-arrow">›</div>
   </div>
   <div class="ps">
     <div class="ps-num">3</div>
     <div class="ps-ico">🗃️</div>
     <div class="ps-name">Almacenamiento</div>
     <div class="ps-desc">Los datos limpios se guardan en una base de datos SQL</div>
-    <div class="ps-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="ps-arrow">›</div>
   </div>
   <div class="ps">
     <div class="ps-num">4</div>
     <div class="ps-ico">🤖</div>
     <div class="ps-name">Aprendizaje</div>
     <div class="ps-desc">El modelo de IA aprende de los datos históricos</div>
-    <div class="ps-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="ps-arrow">›</div>
   </div>
   <div class="ps">
     <div class="ps-num">5</div>
@@ -415,7 +441,7 @@ Imagina SIAQ como una cadena de montaje: cada etapa transforma los datos en info
 # ── Métricas ──────────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head" style="margin-top:36px">
-  <i class="fa-solid fa-chart-line"></i>
+  📈
   <h3>Estado actual del sistema</h3>
 </div>
 """, unsafe_allow_html=True)
@@ -429,7 +455,7 @@ c4.metric("Estaciones monitoreadas",str(m['estaciones']),      "Red REMMAQ Quito
 # ── Navegación ────────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head" style="margin-top:36px">
-  <i class="fa-solid fa-map-signs"></i>
+  🗺️
   <h3>Explora el sistema</h3>
 </div>
 <p style="font-size:0.87rem;color:#718096;margin-bottom:20px">

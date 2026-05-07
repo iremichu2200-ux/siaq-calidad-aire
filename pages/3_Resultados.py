@@ -17,7 +17,6 @@ st.set_page_config(
 )
 
 CSS = """
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
@@ -76,6 +75,33 @@ html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
 .acc-lbl  { font-size: 0.82rem; color: #4a5568; margin-bottom: 4px; display: flex; justify-content: space-between; }
 .acc-bar  { background: #e2e8f0; border-radius: 6px; height: 12px; overflow: hidden; }
 .acc-fill { height: 12px; border-radius: 6px; transition: width 0.5s; }
+
+/* ── CRITICAL FIXES: widget labels + selectbox light theme ── */
+label,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] > div {
+    color: #2d3748 !important;
+    font-size: 0.87rem !important;
+    font-weight: 500 !important;
+}
+[data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #1a202c !important;
+    border: 1.5px solid #cbd5e0 !important;
+    border-radius: 8px !important;
+}
+[data-baseweb="select"] svg { fill: #718096 !important; }
+[data-baseweb="select"] span { color: #1a202c !important; }
+[data-baseweb="popover"], [data-baseweb="menu"] { background: #ffffff !important; }
+ul[role="listbox"] {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+}
+li[role="option"] { background: #ffffff !important; color: #1a202c !important; }
+li[role="option"]:hover { background: #fce4ee !important; color: #910048 !important; }
+
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -128,7 +154,7 @@ if not info:
 
 st.markdown("""
 <div class="info-box">
-  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  ℹ️
   <strong>¿Cómo interpretar estos resultados?</strong><br>
   Después de entrenar el modelo con datos históricos, lo probamos con datos que <em>nunca había visto antes</em>
   (el 20% del dataset). Estas métricas muestran qué tan bien predice el modelo en esos datos de prueba.
@@ -139,7 +165,7 @@ st.markdown("""
 # ── Métricas ──────────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-trophy"></i>
+  🏆
   <h3>¿Qué tan bien acierta el modelo?</h3>
 </div>
 """, unsafe_allow_html=True)
@@ -174,7 +200,7 @@ with col_e2:
     f1 = info.get('f1_macro', 0)
     st.markdown(f"""
     <div class="tip-box">
-      <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+      💡
       <strong>¿Por qué el F1-Score es {f1:.2f} y no 1.0?</strong><br>
       Las categorías raras (como "Muy mala" con solo 1 registro) son difíciles de predecir
       con pocos ejemplos. El F1-Score penaliza esto, pero la precisión general sigue siendo muy alta.
@@ -186,7 +212,7 @@ st.divider()
 # ── Distribución vs Predicciones ──────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-chart-pie"></i>
+  🥧
   <h3>¿Cómo se distribuyen los datos?</h3>
 </div>
 """, unsafe_allow_html=True)
@@ -248,11 +274,11 @@ st.divider()
 if not df_pred.empty and {"categoria_real","categoria_predicha"}.issubset(df_pred.columns):
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-scale-balanced"></i>
+      ⚖️
       <h3>¿Dónde acierta y dónde se equivoca?</h3>
     </div>
     <div class="info-box">
-      <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+      ℹ️
       <strong>Cómo leer la matriz de confusión:</strong> Los cuadros de la <em>diagonal</em>
       (esquina superior izquierda a inferior derecha) son los <strong>aciertos</strong>.
       Los cuadros fuera de la diagonal son errores: qué categoría predijo el modelo cuando en realidad era otra.
@@ -303,11 +329,11 @@ if not df_pred.empty and {"categoria_real","categoria_predicha"}.issubset(df_pre
 if not df_pred.empty and "confianza_prediccion" in df_pred.columns:
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-gauge-high"></i>
+      🎯
       <h3>¿Con qué seguridad predice?</h3>
     </div>
     <div class="tip-box">
-      <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+      💡
       <strong>¿Qué es la confianza?</strong> Cuando el modelo predice "Moderada",
       también indica qué tan seguro está: 95% significa "casi certero", 51% significa "apenas decidió".
       Una confianza alta indica que el modelo reconoció claramente el patrón.
@@ -351,7 +377,7 @@ if not df_pred.empty and "confianza_prediccion" in df_pred.columns:
 if not df_pred.empty and "estacion" in df_pred.columns:
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-map-location-dot"></i>
+      📍
       <h3>Precisión por estación de monitoreo</h3>
     </div>
     """, unsafe_allow_html=True)
@@ -396,11 +422,11 @@ if modelo is not None and hasattr(modelo,"named_steps"):
         if clf:
             st.markdown("""
             <div class="sec-head">
-              <i class="fa-solid fa-magnifying-glass-chart"></i>
+              🔎
               <h3>¿Qué variables influyen más en la predicción?</h3>
             </div>
             <div class="tip-box">
-              <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+              💡
               <strong>Coeficientes del modelo:</strong> Las variables con valores más altos tienen
               mayor influencia en la predicción. Esto nos dice cuáles son los contaminantes
               más importantes para determinar la calidad del aire.

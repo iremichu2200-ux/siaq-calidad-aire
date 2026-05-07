@@ -15,7 +15,6 @@ st.set_page_config(
 )
 
 CSS = """
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
@@ -103,6 +102,33 @@ html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
 .sec-head { display: flex; align-items: center; gap: 10px; margin: 24px 0 14px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; }
 .sec-head i { font-size: 1.1rem; color: #910048; }
 .sec-head h3 { font-size: 1.1rem; font-weight: 700; color: #1a202c; margin: 0; }
+
+/* ── CRITICAL FIXES: widget labels + selectbox light theme ── */
+label,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] > div {
+    color: #2d3748 !important;
+    font-size: 0.87rem !important;
+    font-weight: 500 !important;
+}
+[data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #1a202c !important;
+    border: 1.5px solid #cbd5e0 !important;
+    border-radius: 8px !important;
+}
+[data-baseweb="select"] svg { fill: #718096 !important; }
+[data-baseweb="select"] span { color: #1a202c !important; }
+[data-baseweb="popover"], [data-baseweb="menu"] { background: #ffffff !important; }
+ul[role="listbox"] {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+}
+li[role="option"] { background: #ffffff !important; color: #1a202c !important; }
+li[role="option"]:hover { background: #fce4ee !important; color: #910048 !important; }
+
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -166,7 +192,7 @@ if modelo is None:
 
 st.markdown("""
 <div class="info-box">
-  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  ℹ️
   <strong>¿Cómo funciona la predicción?</strong><br>
   Igual que un médico que mira tus síntomas para diagnosticar una enfermedad, el sistema
   analiza los valores de contaminantes y condiciones meteorológicas para "diagnosticar"
@@ -190,7 +216,7 @@ col_form, col_res = st.columns([3, 2], gap="large")
 with col_form:
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-sliders"></i>
+      🎛️
       <h3>Ingresa los valores</h3>
     </div>
     """, unsafe_allow_html=True)
@@ -198,7 +224,7 @@ with col_form:
     # ── Contaminantes ──────────────────────────────────────────────────────────
     st.markdown("""
     <div class="slider-group-title" style="margin-bottom:4px;">
-      <i class="fa-solid fa-industry" style="color:#910048;font-size:1rem;"></i>
+      🏭
       Contaminantes atmosféricos
     </div>
     <div class="slider-group-sub">
@@ -226,7 +252,7 @@ with col_form:
     # ── Meteorología ───────────────────────────────────────────────────────────
     st.markdown("""
     <div class="slider-group-title" style="margin-bottom:4px;">
-      <i class="fa-solid fa-cloud-sun" style="color:#002d72;font-size:1rem;"></i>
+      🌤️
       Condiciones meteorológicas
     </div>
     <div class="slider-group-sub">
@@ -254,7 +280,7 @@ with col_form:
     # ── Fecha ──────────────────────────────────────────────────────────────────
     st.markdown("""
     <div class="slider-group-title" style="margin-bottom:4px;">
-      <i class="fa-solid fa-calendar" style="color:#b7791f;font-size:1rem;"></i>
+      📅
       Fecha de medición
     </div>
     <div class="slider-group-sub">La estacionalidad influye en la calidad del aire (invierno vs. verano).</div>
@@ -276,7 +302,7 @@ with col_form:
 with col_res:
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-bullseye"></i>
+      🎯
       <h3>Resultado de la predicción</h3>
     </div>
     """, unsafe_allow_html=True)
@@ -324,7 +350,7 @@ with col_res:
         # Recomendación
         st.markdown(f"""
 <div class="recom-box">
-  <strong><i class="fa-solid fa-shield-halved" style="color:#910048;margin-right:6px;"></i>
+  <strong>🛡️
   Recomendación de salud:</strong><br>
   {cfg['recom']}
 </div>""", unsafe_allow_html=True)
@@ -359,7 +385,7 @@ if st.session_state.historial:
     st.divider()
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-clock-rotate-left"></i>
+      🕐
       <h3>Historial de predicciones de esta sesión</h3>
     </div>
     """, unsafe_allow_html=True)

@@ -31,6 +31,7 @@ from dotenv import load_dotenv
 #    el archivo .env.example como marcador de posición.
 # ─────────────────────────────────────────────────────────────
 
+
 def _encontrar_raiz_proyecto() -> Path:
     """Busca la raíz del proyecto subiendo desde el directorio actual."""
     directorio = Path(__file__).resolve().parent
@@ -72,37 +73,33 @@ else:
 
 CONFIG = {
     # ── Metadatos del proyecto
-    "proyecto":         os.getenv("PROJECT_NAME", "SIAQ"),
-    "entorno":          os.getenv("APP_ENV", "development"),
-    "version":          "1.0.0",
-
+    "proyecto": os.getenv("PROJECT_NAME", "SIAQ"),
+    "entorno": os.getenv("APP_ENV", "development"),
+    "version": "1.0.0",
     # ── Rutas de datos
-    "data_raw":         ROOT_DIR / os.getenv("DATA_RAW_PATH", "data/raw"),
-    "data_processed":   ROOT_DIR / os.getenv("DATA_PROCESSED_PATH", "data/processed"),
-    "data_sample":      ROOT_DIR / os.getenv("DATA_SAMPLE_PATH", "data/sample"),
-
+    "data_raw": ROOT_DIR / os.getenv("DATA_RAW_PATH", "data/raw"),
+    "data_processed": ROOT_DIR / os.getenv("DATA_PROCESSED_PATH", "data/processed"),
+    "data_sample": ROOT_DIR / os.getenv("DATA_SAMPLE_PATH", "data/sample"),
     # ── Rutas de salidas
-    "models":           ROOT_DIR / os.getenv("MODELS_PATH", "models"),
-    "reports_img":      ROOT_DIR / os.getenv("REPORTS_IMG_PATH", "reports/img"),
-    "reports":          ROOT_DIR / "reports",
-
+    "models": ROOT_DIR / os.getenv("MODELS_PATH", "models"),
+    "reports_img": ROOT_DIR / os.getenv("REPORTS_IMG_PATH", "reports/img"),
+    "reports": ROOT_DIR / "reports",
     # ── Nombres de archivos de datos
-    "archivo_aire_raw":         "calidad_aire_original.csv",
-    "archivo_clima_raw":        "clima_original.csv",
-    "archivo_aire_limpio":      "calidad_aire_limpio.csv",
-    "archivo_dataset_modelo":   "dataset_modelo.csv",
-    "archivo_sample_aire":      "dataset_calidad_aire_ejemplo.csv",
-    "archivo_sample_clima":     "dataset_clima_ejemplo.csv",
-    "archivo_modelo":           "modelo_calidad_aire.pkl",
-
+    "archivo_aire_raw": "calidad_aire_original.csv",
+    "archivo_clima_raw": "clima_original.csv",
+    "archivo_aire_limpio": "calidad_aire_limpio.csv",
+    "archivo_dataset_modelo": "dataset_modelo.csv",
+    "archivo_sample_aire": "dataset_calidad_aire_ejemplo.csv",
+    "archivo_sample_clima": "dataset_clima_ejemplo.csv",
+    "archivo_modelo": "modelo_calidad_aire.pkl",
     # ── Conexión SQL Server
-    "sql_server":       os.getenv("SQL_SERVER", "localhost"),
-    "sql_database":     os.getenv("SQL_DATABASE", "SIAQ_CalidadAire"),
-    "sql_user":         os.getenv("SQL_USER", ""),
-    "sql_password":     os.getenv("SQL_PASSWORD", ""),
-    "sql_driver":       os.getenv("SQL_DRIVER", "ODBC Driver 17 for SQL Server"),
-    "sql_trust_cert":   os.getenv("SQL_TRUST_SERVER_CERTIFICATE", "yes"),
-    "sql_encrypt":      os.getenv("SQL_ENCRYPT", "no"),
+    "sql_server": os.getenv("SQL_SERVER", "localhost"),
+    "sql_database": os.getenv("SQL_DATABASE", "SIAQ_CalidadAire"),
+    "sql_user": os.getenv("SQL_USER", ""),
+    "sql_password": os.getenv("SQL_PASSWORD", ""),
+    "sql_driver": os.getenv("SQL_DRIVER", "ODBC Driver 17 for SQL Server"),
+    "sql_trust_cert": os.getenv("SQL_TRUST_SERVER_CERTIFICATE", "yes"),
+    "sql_encrypt": os.getenv("SQL_ENCRYPT", "no"),
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -113,10 +110,10 @@ CONFIG = {
 
 # Umbrales de PM2.5 para categorización (µg/m³) — fuente: EPA
 UMBRALES_PM25 = {
-    "Buena":     (0.0,   12.0),
-    "Moderada":  (12.01, 35.4),
-    "Mala":      (35.41, 55.4),
-    "Muy mala":  (55.41, 150.4),
+    "Buena": (0.0, 12.0),
+    "Moderada": (12.01, 35.4),
+    "Mala": (35.41, 55.4),
+    "Muy mala": (55.41, 150.4),
     "Peligrosa": (150.41, float("inf")),
 }
 
@@ -128,8 +125,15 @@ COLUMNAS_AIRE = ["fecha", "estacion", "ciudad", "pm25", "pm10", "co", "no2", "o3
 
 # Columnas del dataset meteorológico (raw → esperadas)
 COLUMNAS_CLIMA = [
-    "fecha", "ciudad", "temperatura", "temperatura_max", "temperatura_min",
-    "humedad", "velocidad_viento", "precipitacion", "radiacion_solar",
+    "fecha",
+    "ciudad",
+    "temperatura",
+    "temperatura_max",
+    "temperatura_min",
+    "humedad",
+    "velocidad_viento",
+    "precipitacion",
+    "radiacion_solar",
 ]
 
 # Columnas numéricas de contaminantes (para validación y limpieza)
@@ -137,15 +141,27 @@ CONTAMINANTES = ["pm25", "pm10", "co", "no2", "o3", "so2"]
 
 # Columnas meteorológicas (para validación y limpieza)
 VARIABLES_CLIMA = [
-    "temperatura", "temperatura_max", "temperatura_min",
-    "humedad", "velocidad_viento", "precipitacion", "radiacion_solar",
+    "temperatura",
+    "temperatura_max",
+    "temperatura_min",
+    "humedad",
+    "velocidad_viento",
+    "precipitacion",
+    "radiacion_solar",
 ]
 
 # Features para el modelo predictivo (SIN pm25 para evitar data leakage)
 FEATURES_MODELO = [
-    "pm10", "co", "no2", "o3", "so2",
-    "temperatura", "humedad", "velocidad_viento",
-    "precipitacion", "radiacion_solar",
+    "pm10",
+    "co",
+    "no2",
+    "o3",
+    "so2",
+    "temperatura",
+    "humedad",
+    "velocidad_viento",
+    "precipitacion",
+    "radiacion_solar",
 ]
 
 TARGET_MODELO = "categoria_calidad"
@@ -154,6 +170,7 @@ TARGET_MODELO = "categoria_calidad"
 # 5. CONFIGURACIÓN DE LOGGING
 #    Formato consistente para todos los scripts del proyecto.
 # ─────────────────────────────────────────────────────────────
+
 
 def _configurar_logging(nombre: str = "siaq") -> logging.Logger:
     """Configura y retorna un logger estándar del proyecto."""
@@ -184,6 +201,7 @@ logger = _configurar_logging("siaq")
 #    Crea las carpetas necesarias si no existen.
 # ─────────────────────────────────────────────────────────────
 
+
 def crear_directorios() -> None:
     """Crea todos los directorios del proyecto si no existen."""
     directorios = [
@@ -204,6 +222,7 @@ def crear_directorios() -> None:
 # 7. CONEXIÓN A SQL SERVER
 # ─────────────────────────────────────────────────────────────
 
+
 def crear_engine(validar: bool = False):
     """
     Crea un engine de SQLAlchemy para SQL Server.
@@ -223,9 +242,7 @@ def crear_engine(validar: bool = False):
         from sqlalchemy import create_engine as _create_engine, text
         from urllib.parse import quote_plus
     except ImportError as e:
-        raise ImportError(
-            "Instalar dependencias: pip install sqlalchemy pyodbc"
-        ) from e
+        raise ImportError("Instalar dependencias: pip install sqlalchemy pyodbc") from e
 
     conn_str = (
         f"DRIVER={{{CONFIG['sql_driver']}}};"
@@ -239,8 +256,8 @@ def crear_engine(validar: bool = False):
     params = quote_plus(conn_str)
     engine = _create_engine(
         f"mssql+pyodbc:///?odbc_connect={params}",
-        fast_executemany=True,   # Mejora rendimiento en inserciones masivas
-        pool_pre_ping=True,      # Verifica conexión antes de usarla
+        fast_executemany=True,  # Mejora rendimiento en inserciones masivas
+        pool_pre_ping=True,  # Verifica conexión antes de usarla
     )
 
     if validar:
@@ -267,6 +284,7 @@ def verificar_conexion_sql() -> bool:
 #    Definida aquí para que sea importada por todos los scripts
 #    y no se duplique la lógica.
 # ─────────────────────────────────────────────────────────────
+
 
 def clasificar_calidad_aire(pm25: float) -> str | None:
     """
@@ -303,6 +321,7 @@ def clasificar_calidad_aire(pm25: float) -> str | None:
 # ─────────────────────────────────────────────────────────────
 # 9. VERIFICACIÓN DE CONFIGURACIÓN (al ejecutar directamente)
 # ─────────────────────────────────────────────────────────────
+
 
 def _mostrar_configuracion() -> None:
     """Muestra un resumen de la configuración activa."""

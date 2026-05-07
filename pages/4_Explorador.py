@@ -15,7 +15,6 @@ st.set_page_config(
 )
 
 CSS = """
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
@@ -60,6 +59,33 @@ html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
     padding: 6px 14px; font-size: 0.82rem; font-weight: 600;
     color: #4a5568; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin: 3px;
 }
+
+/* ── CRITICAL FIXES: widget labels + selectbox light theme ── */
+label,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] > div {
+    color: #2d3748 !important;
+    font-size: 0.87rem !important;
+    font-weight: 500 !important;
+}
+[data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #1a202c !important;
+    border: 1.5px solid #cbd5e0 !important;
+    border-radius: 8px !important;
+}
+[data-baseweb="select"] svg { fill: #718096 !important; }
+[data-baseweb="select"] span { color: #1a202c !important; }
+[data-baseweb="popover"], [data-baseweb="menu"] { background: #ffffff !important; }
+ul[role="listbox"] {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+}
+li[role="option"] { background: #ffffff !important; color: #1a202c !important; }
+li[role="option"]:hover { background: #fce4ee !important; color: #910048 !important; }
+
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -80,7 +106,7 @@ with st.sidebar:
 
     st.markdown("""
     <div style="color:white;font-size:0.88rem;font-weight:700;margin-bottom:12px;">
-      <i class="fa-solid fa-filter" style="margin-right:6px;color:#FFCC00;"></i>
+      🔽
       Filtros de exploración
     </div>
     """, unsafe_allow_html=True)
@@ -112,7 +138,7 @@ if df.empty:
 
 st.markdown("""
 <div class="info-box">
-  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  ℹ️
   <strong>¿Qué datos estás explorando?</strong><br>
   Este explorador muestra las <strong>910 mediciones</strong> de calidad del aire registradas en las
   7 estaciones de la Red REMMAQ de Quito entre 2021 y 2023. Usa los filtros del menú lateral
@@ -176,7 +202,7 @@ st.divider()
 if "fecha" in df_f.columns and "categoria_calidad" in df_f.columns and not df_f.empty:
     st.markdown("""
     <div class="sec-head">
-      <i class="fa-solid fa-chart-line"></i>
+      📈
       <h3>¿Cómo ha variado la calidad del aire en el tiempo?</h3>
     </div>
     <p style="font-size:0.85rem;color:#718096;margin-bottom:12px">
@@ -212,7 +238,7 @@ col_bx, col_cat = st.columns(2)
 with col_bx:
     st.markdown("""
     <div class="sec-head" style="margin-top:0">
-      <i class="fa-solid fa-map-location-dot"></i>
+      📍
       <h3>PM2.5 por estación</h3>
     </div>
     <p style="font-size:0.82rem;color:#718096;margin-bottom:10px">
@@ -238,7 +264,7 @@ with col_bx:
 with col_cat:
     st.markdown("""
     <div class="sec-head" style="margin-top:0">
-      <i class="fa-solid fa-chart-bar"></i>
+      📊
       <h3>Distribución de categorías</h3>
     </div>
     <p style="font-size:0.82rem;color:#718096;margin-bottom:10px">
@@ -271,11 +297,11 @@ st.divider()
 # ── Correlación ───────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-network-wired"></i>
+  🕸️
   <h3>¿Qué variables se relacionan entre sí?</h3>
 </div>
 <div class="tip-box">
-  <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+  💡
   <strong>Cómo leer esta tabla:</strong>
   Valores cercanos a <strong>1.0</strong> (azul oscuro) = las dos variables suben juntas.
   Valores cercanos a <strong>-1.0</strong> (rojo) = cuando una sube, la otra baja.
@@ -309,7 +335,7 @@ if len(cols_n) >= 3 and not df_f.empty:
 # ── Scatter plots ─────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-circle-dot"></i>
+  🔵
   <h3>Relación entre contaminación y clima</h3>
 </div>
 <p style="font-size:0.85rem;color:#718096;margin-bottom:8px">
@@ -362,7 +388,7 @@ st.divider()
 with st.expander(f"📋 Ver tabla de datos ({total:,} registros filtrados)", expanded=False):
     st.markdown("""
     <div class="info-box" style="margin-bottom:12px;">
-      <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+      ℹ️
       Puedes descargar los datos filtrados como archivo CSV para abrirlos en Excel o Google Sheets.
     </div>
     """, unsafe_allow_html=True)

@@ -15,7 +15,6 @@ st.set_page_config(
 )
 
 CSS = """
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
@@ -121,6 +120,33 @@ html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
 [data-testid="stMetric"] { background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0; border-left: 4px solid #910048; }
 [data-testid="stMetricValue"] { color: #910048 !important; font-weight: 700 !important; }
 [data-testid="stMetricLabel"] { color: #718096 !important; font-size: 0.82rem !important; }
+
+/* ── CRITICAL FIXES: widget labels + selectbox light theme ── */
+label,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] > div {
+    color: #2d3748 !important;
+    font-size: 0.87rem !important;
+    font-weight: 500 !important;
+}
+[data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #1a202c !important;
+    border: 1.5px solid #cbd5e0 !important;
+    border-radius: 8px !important;
+}
+[data-baseweb="select"] svg { fill: #718096 !important; }
+[data-baseweb="select"] span { color: #1a202c !important; }
+[data-baseweb="popover"], [data-baseweb="menu"] { background: #ffffff !important; }
+ul[role="listbox"] {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+}
+li[role="option"] { background: #ffffff !important; color: #1a202c !important; }
+li[role="option"]:hover { background: #fce4ee !important; color: #910048 !important; }
+
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -151,7 +177,7 @@ with col_h:
 
 st.markdown("""
 <div class="info-box">
-  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  ℹ️
   <strong>¿Qué es un pipeline de datos?</strong><br>
   Imagina una línea de producción en una fábrica: los datos sin procesar entran por un extremo
   y salen como predicciones útiles por el otro. Cada paso transforma y mejora la información.
@@ -228,7 +254,7 @@ def render_diagrama():
     st.markdown(f"""
 <div class="pipeline-wrap">
   <div class="pipeline-label">
-    <i class="fa-solid fa-gears" style="color:#910048;font-size:14px"></i>
+    ⚙️
     Flujo de Datos · Pipeline SIAQ
   </div>
   <div class="pipeline-row">{fila1}</div>
@@ -278,7 +304,7 @@ st.divider()
 # ── Panel de control ──────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-sliders"></i>
+  🎛️
   <h3>Panel de control</h3>
 </div>
 """, unsafe_allow_html=True)
@@ -310,11 +336,11 @@ st.divider()
 # ── Pasos individuales ────────────────────────────────────────────────────────
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-list-check"></i>
+  ✅
   <h3>Ejecución paso a paso</h3>
 </div>
 <div class="tip-box">
-  <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+  💡
   <strong>Consejo:</strong> Puedes ejecutar cada paso individualmente para ver qué hace.
   Si un paso falla, el pipeline completo se detiene ahí para que puedas revisar el problema.
 </div>
@@ -333,7 +359,7 @@ for paso in PASOS:
         # ¿Qué hace?
         st.markdown(f"""
         <div class="info-box" style="margin-top:4px;">
-          <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:6px;"></i>
+          ℹ️
           <strong>¿Qué hace este paso?</strong> {paso['que_hace']}
         </div>
         """, unsafe_allow_html=True)
@@ -378,7 +404,7 @@ for paso in PASOS:
 st.divider()
 st.markdown("""
 <div class="sec-head">
-  <i class="fa-solid fa-table-list"></i>
+  📋
   <h3>Resumen de estado</h3>
 </div>
 """, unsafe_allow_html=True)

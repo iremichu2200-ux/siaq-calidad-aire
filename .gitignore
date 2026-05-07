@@ -81,3 +81,4 @@ htmlcov/
 
 # Archivos de configuración local
 *.local
+*.pyc
