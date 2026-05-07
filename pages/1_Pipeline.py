@@ -8,405 +8,395 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 
 st.set_page_config(
-    page_title="SIAQ · Pipeline",
+    page_title="SIAQ · Pipeline de Datos",
     page_icon="⚙️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# ── CSS ───────────────────────────────────────────────────────────────────────
-st.markdown("""
+CSS = """
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-[data-testid="stSidebar"] { background: linear-gradient(180deg,#0f172a,#1e293b); }
+html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
+.stApp { background: #f4f6f9; }
+[data-testid="stSidebar"] { background: linear-gradient(160deg, #002d72 0%, #001a44 100%) !important; }
+[data-testid="stSidebar"] p, [data-testid="stSidebar"] span { color: #cbd5e0 !important; }
+[data-testid="stSidebarNav"] a { color: white !important; }
 
-/* Nodos del diagrama */
-.siaq-pipeline {
-    background: linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
-    border: 1px solid #334155;
-    border-radius: 16px;
-    padding: 32px 24px 24px;
+.stButton > button {
+    background: #910048 !important; color: white !important; border: none !important;
+    border-radius: 8px !important; font-weight: 600 !important;
+    font-family: 'Poppins', sans-serif !important; transition: all 0.2s !important;
+}
+.stButton > button:hover { background: #7a003c !important; transform: translateY(-1px) !important; }
+
+/* ── Pipeline container ── */
+.pipeline-wrap {
+    background: white; border: 1px solid #e2e8f0; border-radius: 18px;
+    padding: 36px 28px 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
     margin-bottom: 24px;
 }
-.siaq-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex-wrap: nowrap;
+.pipeline-label {
+    text-align: center; color: #718096; font-size: 0.72rem;
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 28px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
 }
-.siaq-connector {
-    display: flex;
-    justify-content: flex-end;
+.pipeline-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; flex-wrap: nowrap;
+}
+.pipeline-connector {
+    display: flex; justify-content: flex-end;
     padding-right: calc(25% - 8px);
-    margin: 6px 0;
-    color: #475569;
-    font-size: 22px;
+    margin: 10px 0; font-size: 22px; color: #cbd5e0;
 }
-.siaq-node {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 14px 10px;
-    border-radius: 12px;
-    min-width: 108px;
-    max-width: 120px;
-    border: 2px solid;
-    text-align: center;
-    position: relative;
+
+/* ── Nodes ── */
+.node {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 16px 10px; border-radius: 14px;
+    min-width: 108px; max-width: 120px; border: 2px solid;
+    text-align: center; position: relative;
+    transition: box-shadow 0.3s;
 }
-.siaq-node .num  { font-size:9px; font-weight:700; letter-spacing:2px; opacity:.55; margin-bottom:2px; }
-.siaq-node .ico  { font-size:26px; margin:3px 0; line-height:1; }
-.siaq-node .name { font-size:11px; font-weight:700; line-height:1.3; }
-.siaq-node .info { font-size:9px;  margin-top:5px; opacity:.7; }
-.siaq-node .dur  { font-size:9px;  margin-top:2px; opacity:.5; font-family:monospace; }
+.node .n-num  { font-size: 9px; font-weight: 700; letter-spacing: 2px; opacity: .5; margin-bottom: 2px; text-transform: uppercase; }
+.node .n-ico  { font-size: 1.7rem; margin: 4px 0; line-height: 1; }
+.node .n-name { font-size: 11px; font-weight: 700; line-height: 1.3; }
+.node .n-info { font-size: 9px; margin-top: 5px; opacity: .7; }
+.node .n-dur  { font-size: 9px; margin-top: 2px; font-family: monospace; opacity: .55; }
 
 /* Estados */
-.n-pend { border-color:#475569; background:#1e293b; color:#94a3b8; }
-.n-run  { border-color:#F59E0B; background:#1c1408; color:#FCD34D;
-          box-shadow: 0 0 18px rgba(245,158,11,.4);
-          animation: nodo-pulso 1s ease-in-out infinite; }
-.n-ok   { border-color:#10B981; background:#052e1c; color:#6EE7B7; }
-.n-err  { border-color:#EF4444; background:#1f0707; color:#FCA5A5; }
+.n-pend { border-color: #cbd5e0; background: #f7fafc; color: #718096; }
+.n-run  {
+    border-color: #d69e2e; background: #fffbeb; color: #744210;
+    box-shadow: 0 0 0 4px rgba(214,158,46,0.18);
+    animation: nodo-pulso 1.2s ease-in-out infinite;
+}
+.n-ok   { border-color: #38a169; background: #f0fff4; color: #276749; box-shadow: 0 0 0 3px rgba(56,161,105,0.1); }
+.n-err  { border-color: #e53e3e; background: #fff5f5; color: #822727; box-shadow: 0 0 0 3px rgba(229,62,62,0.1); }
 
 @keyframes nodo-pulso {
-    0%,100% { box-shadow: 0 0 8px rgba(245,158,11,.3); }
-    50%     { box-shadow: 0 0 22px rgba(245,158,11,.7); }
+    0%,100% { box-shadow: 0 0 0 4px rgba(214,158,46,0.15); }
+    50%      { box-shadow: 0 0 0 10px rgba(214,158,46,0.3); }
 }
+.node-arrow { color: #cbd5e0; font-size: 18px; flex-shrink: 0; padding: 0 2px; }
 
-.siaq-arrow { color:#475569; font-size:20px; flex-shrink:0; padding:0 2px; }
-
-/* Log */
+/* ── Log box ── */
 .log-box {
-    background:#0b1120;
-    border:1px solid #334155;
-    border-radius:10px;
-    padding:14px 16px;
-    font-family:monospace;
-    font-size:12px;
-    color:#94a3b8;
-    max-height:280px;
-    overflow-y:auto;
-    white-space:pre-wrap;
-    word-break:break-all;
+    background: #1a1a2e; border: 1px solid #2d2d4e; border-radius: 10px;
+    padding: 14px 16px; font-family: 'Courier New', monospace; font-size: 12px;
+    color: #94a3b8; max-height: 260px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all; line-height: 1.6;
 }
-.log-ok  { color:#10B981; }
-.log-err { color:#EF4444; }
-.log-inf { color:#60a5fa; }
 
-/* Botones de paso */
-.stButton>button { border-radius:8px; font-size:12px; padding:6px 12px; }
+/* ── Step cards ── */
+.step-card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+/* ── Info / Tip boxes ── */
+.info-box {
+    background: #ebf4ff; border-left: 4px solid #002d72;
+    border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 16px 0;
+    font-size: 0.87rem; color: #2a4365; line-height: 1.65;
+}
+.tip-box {
+    background: #fffbeb; border-left: 4px solid #d69e2e;
+    border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 16px 0;
+    font-size: 0.87rem; color: #744210; line-height: 1.65;
+}
+
+/* ── Section header ── */
+.sec-head { display: flex; align-items: center; gap: 10px; margin: 28px 0 16px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; }
+.sec-head i { font-size: 1.1rem; color: #910048; }
+.sec-head h3 { font-size: 1.1rem; font-weight: 700; color: #1a202c; margin: 0; }
+
+/* Leyenda */
+.leyenda { display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.8rem; color: #718096; }
+.ley-item { display: flex; align-items: center; gap: 6px; }
+.ley-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+[data-testid="stMetric"] { background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0; border-left: 4px solid #910048; }
+[data-testid="stMetricValue"] { color: #910048 !important; font-weight: 700 !important; }
+[data-testid="stMetricLabel"] { color: #718096 !important; font-size: 0.82rem !important; }
 </style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+# ── Sidebar ───────────────────────────────────────────────────────────────────
+with st.sidebar:
+    st.markdown("""
+    <div style="text-align:center;padding:24px 10px 18px;">
+        <div style="font-size:3rem;margin-bottom:8px">🌬️</div>
+        <div style="font-size:1.1rem;font-weight:700;color:white;letter-spacing:1px">SIAQ</div>
+        <div style="font-size:0.72rem;color:#94a3b8;margin-top:6px;line-height:1.6">
+            Sistema de Calidad del Aire
+        </div>
+    </div>
+    <div style="height:1px;background:rgba(255,255,255,0.12);margin:0 12px 18px;"></div>
+    """, unsafe_allow_html=True)
+    st.caption("🏛️ **UIDE · Maestría en Ciencia de Datos**")
+
+# ── Header ────────────────────────────────────────────────────────────────────
+col_h, col_badge = st.columns([4, 1])
+with col_h:
+    st.markdown("## ⚙️ Pipeline de Datos")
+    st.markdown(
+        "<p style='color:#718096;font-size:0.92rem;margin-top:-8px'>"
+        "Flujo completo desde la recolección de datos hasta la generación de predicciones</p>",
+        unsafe_allow_html=True,
+    )
+
+st.markdown("""
+<div class="info-box">
+  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  <strong>¿Qué es un pipeline de datos?</strong><br>
+  Imagina una línea de producción en una fábrica: los datos sin procesar entran por un extremo
+  y salen como predicciones útiles por el otro. Cada paso transforma y mejora la información.
+  Puedes ejecutar cada paso individualmente o el proceso completo con un solo clic.
+</div>
 """, unsafe_allow_html=True)
 
-# ── Definición de pasos ────────────────────────────────────────────────────────
+# ── Pasos ─────────────────────────────────────────────────────────────────────
 PASOS = [
-    {
-        "id": "p01", "num": "01", "ico": "⚙️",
-        "nombre": "Configuración",
-        "desc": "Carga .env y crea engine SQLAlchemy",
-        "script": "scripts/01_configuracion.py",
-        "args": [],
-    },
-    {
-        "id": "p02", "num": "02", "ico": "📥",
-        "nombre": "Recolección",
-        "desc": "Lee CSVs de muestra o raw",
-        "script": "scripts/02_recoleccion_datos.py",
-        "args": [],
-    },
-    {
-        "id": "p03", "num": "03", "ico": "🧹",
-        "nombre": "Limpieza",
-        "desc": "Limpia datos y genera dataset_modelo.csv",
-        "script": "scripts/03_limpieza_datos.py",
-        "args": ["--solo-ejemplo"],
-    },
-    {
-        "id": "p04", "num": "04", "ico": "🗃️",
-        "nombre": "SQL Server",
-        "desc": "Inserta datos en las 3 tablas principales",
-        "script": "scripts/04_integracion_sql_server.py",
-        "args": [],
-    },
-    {
-        "id": "p05", "num": "05", "ico": "📈",
-        "nombre": "Visualizaciones",
-        "desc": "Genera 13 gráficos PNG del AED",
-        "script": "scripts/07_visualizaciones.py",
-        "args": [],
-    },
-    {
-        "id": "p06", "num": "06", "ico": "🤖",
-        "nombre": "Entrenamiento",
-        "desc": "Compara 4 modelos y guarda el mejor .pkl",
-        "script": "scripts/05_entrenamiento_modelo.py",
-        "args": [],
-    },
-    {
-        "id": "p07", "num": "07", "ico": "🔮",
-        "nombre": "Predicciones",
-        "desc": "Genera 910 predicciones y las guarda en SQL",
-        "script": "scripts/06_generar_predicciones.py",
-        "args": [],
-    },
+    {"id":"p01","num":"01","ico":"⚙️","nombre":"Configuración",
+     "desc":"Conectar a la base de datos",
+     "que_hace":"Prepara la conexión a SQL Server y carga las variables de entorno necesarias para que el sistema funcione.",
+     "script":"scripts/01_configuracion.py","args":[]},
+    {"id":"p02","num":"02","ico":"📥","nombre":"Recolección",
+     "desc":"Leer datos de medición",
+     "que_hace":"Lee los archivos CSV con las mediciones de contaminantes de las 7 estaciones de monitoreo de Quito.",
+     "script":"scripts/02_recoleccion_datos.py","args":[]},
+    {"id":"p03","num":"03","ico":"🧹","nombre":"Limpieza",
+     "desc":"Corregir y normalizar datos",
+     "que_hace":"Detecta y corrige valores atípicos, rellena datos faltantes y normaliza el formato de fechas y unidades.",
+     "script":"scripts/03_limpieza_datos.py","args":["--solo-ejemplo"]},
+    {"id":"p04","num":"04","ico":"🗃️","nombre":"SQL Server",
+     "desc":"Guardar en base de datos",
+     "que_hace":"Inserta los datos limpios en SQL Server para almacenamiento persistente y consultas eficientes.",
+     "script":"scripts/04_integracion_sql_server.py","args":[]},
+    {"id":"p05","num":"05","ico":"📈","nombre":"Visualizaciones",
+     "desc":"Generar gráficos del análisis",
+     "que_hace":"Crea 13 gráficos automáticos que muestran tendencias, distribuciones y correlaciones de los datos.",
+     "script":"scripts/07_visualizaciones.py","args":[]},
+    {"id":"p06","num":"06","ico":"🤖","nombre":"Entrenamiento",
+     "desc":"Entrenar el modelo de IA",
+     "que_hace":"Compara 4 algoritmos de Machine Learning y selecciona el mejor para predecir la calidad del aire.",
+     "script":"scripts/05_entrenamiento_modelo.py","args":[]},
+    {"id":"p07","num":"07","ico":"🔮","nombre":"Predicciones",
+     "desc":"Generar predicciones masivas",
+     "que_hace":"Aplica el modelo entrenado a los 910 registros históricos y guarda las predicciones en la base de datos.",
+     "script":"scripts/06_generar_predicciones.py","args":[]},
 ]
 
-# ── Session state ─────────────────────────────────────────────────────────────
 if "ps" not in st.session_state:
     st.session_state.ps = {
-        p["id"]: {"estado": "pend", "dur": None, "log": "", "rc": None}
-        for p in PASOS
+        p["id"]: {"estado":"pend","dur":None,"log":"","rc":None} for p in PASOS
     }
 
 def estado_clase(pid):
-    e = st.session_state.ps[pid]["estado"]
-    return {"pend": "n-pend", "run": "n-run", "ok": "n-ok", "err": "n-err"}.get(e, "n-pend")
-
-def estado_ico(pid):
-    e = st.session_state.ps[pid]["estado"]
-    return {"pend": "⬜", "run": "🔄", "ok": "✅", "err": "❌"}.get(e, "⬜")
+    return {"pend":"n-pend","run":"n-run","ok":"n-ok","err":"n-err"}.get(
+        st.session_state.ps[pid]["estado"], "n-pend")
 
 def estado_label(pid):
-    e = st.session_state.ps[pid]["estado"]
-    dur = st.session_state.ps[pid]["dur"]
-    if e == "pend": return "Pendiente"
-    if e == "run":  return "Ejecutando…"
-    if e == "ok":   return f"OK · {dur:.1f}s"
-    if e == "err":  return f"Error · {dur:.1f}s"
-    return ""
+    e, dur = st.session_state.ps[pid]["estado"], st.session_state.ps[pid]["dur"]
+    return {"pend":"⬜ Pendiente","run":"⏳ Ejecutando…"}.get(e,
+        f"✅ OK · {dur:.1f}s" if e=="ok" else f"❌ Error · {dur:.1f}s")
 
 def nodo_html(p):
     pid = p["id"]
     cls = estado_clase(pid)
-    ico = estado_ico(pid)
     lbl = estado_label(pid)
     dur = st.session_state.ps[pid]["dur"]
-    dur_str = f"{dur:.1f}s" if dur else ""
+    dur_s = f"{dur:.1f}s" if dur else ""
     return f"""
-<div class="siaq-node {cls}">
-  <div class="num">{p['num']}</div>
-  <div class="ico">{p['ico']}</div>
-  <div class="name">{p['nombre']}</div>
-  <div class="info">{ico} {lbl}</div>
-  {f'<div class="dur">{dur_str}</div>' if dur_str else ''}
+<div class="node {cls}">
+  <div class="n-num">PASO {p['num']}</div>
+  <div class="n-ico">{p['ico']}</div>
+  <div class="n-name">{p['nombre']}</div>
+  <div class="n-info">{lbl}</div>
+  {"<div class='n-dur'>" + dur_s + "</div>" if dur_s else ""}
 </div>"""
 
 def render_diagrama():
-    row1 = PASOS[:4]
-    row2 = PASOS[4:]
-
-    fila1 = '<span class="siaq-arrow">→</span>'.join(nodo_html(p) for p in row1)
-    fila2 = '<span class="siaq-arrow">→</span>'.join(nodo_html(p) for p in row2)
-
-    html = f"""
-<div class="siaq-pipeline">
-  <div style="text-align:center; color:#475569; font-size:11px; letter-spacing:2px;
-              text-transform:uppercase; margin-bottom:20px;">
-    Flujo de datos — Pipeline SIAQ
+    r1 = PASOS[:4]; r2 = PASOS[4:]
+    arrow = '<span class="node-arrow">→</span>'
+    fila1 = arrow.join(nodo_html(p) for p in r1)
+    fila2 = arrow.join(nodo_html(p) for p in r2)
+    st.markdown(f"""
+<div class="pipeline-wrap">
+  <div class="pipeline-label">
+    <i class="fa-solid fa-gears" style="color:#910048;font-size:14px"></i>
+    Flujo de Datos · Pipeline SIAQ
   </div>
-  <div class="siaq-row">{fila1}</div>
-  <div class="siaq-connector">↓</div>
-  <div class="siaq-row" style="justify-content:flex-start; padding-left:calc(50% - 340px);">
-    {fila2}
-  </div>
-</div>"""
-    st.markdown(html, unsafe_allow_html=True)
+  <div class="pipeline-row">{fila1}</div>
+  <div class="pipeline-connector">↓</div>
+  <div class="pipeline-row" style="justify-content:flex-start;padding-left:calc(50% - 340px);">{fila2}</div>
+</div>""", unsafe_allow_html=True)
 
-def ejecutar_paso(paso, diagrama_placeholder):
+def ejecutar_paso(paso, ph):
     pid = paso["id"]
-    script = ROOT / paso["script"]
-    args   = paso.get("args", [])
-
-    st.session_state.ps[pid]["estado"] = "run"
-    st.session_state.ps[pid]["log"]    = ""
-
-    with diagrama_placeholder:
-        render_diagrama()
-
+    st.session_state.ps[pid].update({"estado":"run","log":""})
+    with ph: render_diagrama()
     t0  = time.time()
-    env = {**os.environ, "PYTHONUTF8": "1"}
-    cmd = [sys.executable, str(script)] + args
-
+    env = {**os.environ, "PYTHONUTF8":"1"}
+    cmd = [sys.executable, str(ROOT / paso["script"])] + paso.get("args",[])
     try:
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            cwd=str(ROOT),
-            env=env,
-            timeout=180,
-        )
+        proc = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT), env=env, timeout=180)
         dur = time.time() - t0
-        output = (proc.stdout + "\n" + proc.stderr).strip()
-        rc     = proc.returncode
-
-        st.session_state.ps[pid]["estado"] = "ok" if rc == 0 else "err"
-        st.session_state.ps[pid]["dur"]    = dur
-        st.session_state.ps[pid]["log"]    = output
-        st.session_state.ps[pid]["rc"]     = rc
-
+        out = (proc.stdout + "\n" + proc.stderr).strip()
+        st.session_state.ps[pid].update({
+            "estado":"ok" if proc.returncode==0 else "err",
+            "dur":dur,"log":out,"rc":proc.returncode
+        })
     except subprocess.TimeoutExpired:
-        dur = time.time() - t0
-        st.session_state.ps[pid]["estado"] = "err"
-        st.session_state.ps[pid]["dur"]    = dur
-        st.session_state.ps[pid]["log"]    = "⏱ Timeout: el script tardó más de 3 minutos."
-        st.session_state.ps[pid]["rc"]     = -1
-
+        st.session_state.ps[pid].update({"estado":"err","dur":time.time()-t0,
+            "log":"⏱ Timeout: el script tardó más de 3 minutos.","rc":-1})
     except Exception as ex:
-        dur = time.time() - t0
-        st.session_state.ps[pid]["estado"] = "err"
-        st.session_state.ps[pid]["dur"]    = dur
-        st.session_state.ps[pid]["log"]    = f"Error al lanzar el script:\n{ex}"
-        st.session_state.ps[pid]["rc"]     = -1
+        st.session_state.ps[pid].update({"estado":"err","dur":time.time()-t0,
+            "log":f"Error al lanzar el script:\n{ex}","rc":-1})
+    with ph: render_diagrama()
 
-    with diagrama_placeholder:
-        render_diagrama()
-
-
-# ── UI ────────────────────────────────────────────────────────────────────────
-st.markdown("## ⚙️ Pipeline de datos — SIAQ")
-st.caption(
-    "Visualiza y ejecuta cada etapa del pipeline: "
-    "desde la carga de datos hasta la generación de predicciones en SQL Server."
-)
-
-# Diagrama (placeholder para actualizar en tiempo real)
+# ── Diagrama ──────────────────────────────────────────────────────────────────
 diagrama_ph = st.empty()
 with diagrama_ph:
     render_diagrama()
 
-# Leyenda de colores
-leg1, leg2, leg3, leg4, _ = st.columns([1, 1, 1, 1, 5])
-leg1.markdown("⬜ Pendiente")
-leg2.markdown("🔄 Ejecutando")
-leg3.markdown("✅ Completado")
-leg4.markdown("❌ Error")
+st.markdown("""
+<div class="leyenda" style="margin:12px 0 4px 4px">
+  <div class="ley-item"><div class="ley-dot" style="background:#94a3b8;border:2px solid #cbd5e0"></div> Pendiente</div>
+  <div class="ley-item"><div class="ley-dot" style="background:#d69e2e;border:2px solid #d69e2e"></div> Ejecutando</div>
+  <div class="ley-item"><div class="ley-dot" style="background:#38a169;border:2px solid #38a169"></div> Completado</div>
+  <div class="ley-item"><div class="ley-dot" style="background:#e53e3e;border:2px solid #e53e3e"></div> Error</div>
+</div>
+""", unsafe_allow_html=True)
 
 st.divider()
 
 # ── Panel de control ──────────────────────────────────────────────────────────
-st.markdown("### 🎮 Panel de control")
+st.markdown("""
+<div class="sec-head">
+  <i class="fa-solid fa-sliders"></i>
+  <h3>Panel de control</h3>
+</div>
+""", unsafe_allow_html=True)
 
-# Botón global
-col_run_all, col_reset, _ = st.columns([2, 2, 6])
-
-with col_run_all:
-    if st.button("▶ Ejecutar pipeline completo", use_container_width=True):
+ca, cb, _ = st.columns([2, 2, 6])
+with ca:
+    if st.button("▶ Ejecutar pipeline completo", use_container_width=True, type="primary"):
         log_ph = st.empty()
         for paso in PASOS:
             with log_ph:
                 st.info(f"⏳ Ejecutando paso {paso['num']}: **{paso['nombre']}**…")
             ejecutar_paso(paso, diagrama_ph)
-            pid = paso["id"]
-            if st.session_state.ps[pid]["estado"] == "err":
+            if st.session_state.ps[paso["id"]]["estado"] == "err":
                 with log_ph:
                     st.error(f"❌ Error en **{paso['nombre']}**. Pipeline detenido.")
                 break
         else:
             with log_ph:
-                st.success("✅ Pipeline completado exitosamente.")
+                st.success("✅ ¡Pipeline completado exitosamente! Todos los pasos funcionaron correctamente.")
 
-with col_reset:
-    if st.button("🔄 Reiniciar estados", use_container_width=True):
+with cb:
+    if st.button("🔄 Reiniciar todos los estados", use_container_width=True):
         for p in PASOS:
-            st.session_state.ps[p["id"]] = {
-                "estado": "pend", "dur": None, "log": "", "rc": None
-            }
+            st.session_state.ps[p["id"]] = {"estado":"pend","dur":None,"log":"","rc":None}
         st.rerun()
 
 st.divider()
 
 # ── Pasos individuales ────────────────────────────────────────────────────────
-st.markdown("### 🔧 Ejecución paso a paso")
+st.markdown("""
+<div class="sec-head">
+  <i class="fa-solid fa-list-check"></i>
+  <h3>Ejecución paso a paso</h3>
+</div>
+<div class="tip-box">
+  <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+  <strong>Consejo:</strong> Puedes ejecutar cada paso individualmente para ver qué hace.
+  Si un paso falla, el pipeline completo se detiene ahí para que puedas revisar el problema.
+</div>
+""", unsafe_allow_html=True)
 
-for i, paso in enumerate(PASOS):
+for paso in PASOS:
     pid    = paso["id"]
     pstate = st.session_state.ps[pid]
     estado = pstate["estado"]
-
-    # Color del expander según estado
-    ico_exp = {"pend": "⬜", "run": "🔄", "ok": "✅", "err": "❌"}.get(estado, "⬜")
+    ico_e  = {"pend":"⬜","run":"⏳","ok":"✅","err":"❌"}.get(estado,"⬜")
 
     with st.expander(
-        f"{ico_exp} Paso {paso['num']} — {paso['nombre']}  ·  {paso['desc']}",
-        expanded=(estado in ("run", "err")),
+        f"{ico_e} Paso {paso['num']} — {paso['nombre']}  ·  {paso['desc']}",
+        expanded=(estado in ("run","err")),
     ):
-        col_info, col_btn = st.columns([5, 2])
+        # ¿Qué hace?
+        st.markdown(f"""
+        <div class="info-box" style="margin-top:4px;">
+          <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:6px;"></i>
+          <strong>¿Qué hace este paso?</strong> {paso['que_hace']}
+        </div>
+        """, unsafe_allow_html=True)
 
-        with col_info:
+        col_i, col_b = st.columns([5, 2])
+        with col_i:
             st.caption(f"**Script:** `{paso['script']}`")
             if paso.get("args"):
-                st.caption(f"**Args:** `{' '.join(paso['args'])}`")
+                st.caption(f"**Argumentos:** `{' '.join(paso['args'])}`")
             if estado == "ok":
-                st.success(f"Completado en {pstate['dur']:.1f} segundos")
+                st.success(f"✅ Completado correctamente en {pstate['dur']:.1f} segundos")
             elif estado == "err":
-                st.error(f"Error (código {pstate['rc']}) · {pstate['dur']:.1f}s")
+                st.error(f"❌ Error (código {pstate['rc']}) · {pstate['dur']:.1f}s")
             elif estado == "pend":
                 st.info("Pendiente de ejecución")
 
-        with col_btn:
-            btn_label = {
-                "pend": f"▶ Ejecutar",
-                "run":  "⏳ Corriendo…",
-                "ok":   "🔁 Re-ejecutar",
-                "err":  "🔁 Reintentar",
-            }.get(estado, "▶ Ejecutar")
-
-            disabled = (estado == "run")
-            if st.button(btn_label, key=f"btn_{pid}", disabled=disabled, use_container_width=True):
+        with col_b:
+            btn_lbl = {"pend":"▶ Ejecutar","run":"⏳ Corriendo…","ok":"🔁 Re-ejecutar","err":"🔁 Reintentar"}.get(estado,"▶ Ejecutar")
+            if st.button(btn_lbl, key=f"btn_{pid}", disabled=(estado=="run"), use_container_width=True):
                 ejecutar_paso(paso, diagrama_ph)
                 st.rerun()
 
-        # Log output
         if pstate["log"]:
-            st.markdown("**Salida:**")
-            # Colorear líneas clave
+            st.markdown("**Salida del script:**")
             lines = pstate["log"].split("\n")
-            log_html_lines = []
+            html_lines = []
             for ln in lines:
-                ln_esc = ln.replace("<", "&lt;").replace(">", "&gt;")
-                if any(k in ln.lower() for k in ["error", "traceback", "exception", "failed"]):
-                    log_html_lines.append(f'<span style="color:#EF4444">{ln_esc}</span>')
-                elif any(k in ln.lower() for k in ["ok", "✅", "completado", "éxito", "guardado", "insertado"]):
-                    log_html_lines.append(f'<span style="color:#10B981">{ln_esc}</span>')
-                elif any(k in ln.lower() for k in ["warning", "advertencia", "warn"]):
-                    log_html_lines.append(f'<span style="color:#F59E0B">{ln_esc}</span>')
-                elif any(k in ln.lower() for k in ["info", "|", "→", "paso"]):
-                    log_html_lines.append(f'<span style="color:#60a5fa">{ln_esc}</span>')
+                e = ln.replace("<","&lt;").replace(">","&gt;")
+                if any(k in ln.lower() for k in ["error","traceback","exception","failed"]):
+                    html_lines.append(f'<span style="color:#fc8181">{e}</span>')
+                elif any(k in ln.lower() for k in ["ok","✅","completado","éxito","guardado","insertado"]):
+                    html_lines.append(f'<span style="color:#68d391">{e}</span>')
+                elif any(k in ln.lower() for k in ["warning","advertencia","warn"]):
+                    html_lines.append(f'<span style="color:#f6ad55">{e}</span>')
+                elif any(k in ln.lower() for k in ["info","→","paso","|"]):
+                    html_lines.append(f'<span style="color:#63b3ed">{e}</span>')
                 else:
-                    log_html_lines.append(ln_esc)
+                    html_lines.append(e)
+            st.markdown(f'<div class="log-box">{"<br>".join(html_lines)}</div>', unsafe_allow_html=True)
 
-            log_html = "<br>".join(log_html_lines)
-            st.markdown(
-                f'<div class="log-box">{log_html}</div>',
-                unsafe_allow_html=True,
-            )
-
-# ── Resumen de estado ─────────────────────────────────────────────────────────
+# ── Resumen ───────────────────────────────────────────────────────────────────
 st.divider()
-st.markdown("### 📋 Resumen")
+st.markdown("""
+<div class="sec-head">
+  <i class="fa-solid fa-table-list"></i>
+  <h3>Resumen de estado</h3>
+</div>
+""", unsafe_allow_html=True)
 
+import pandas as pd
 resumen = []
 for p in PASOS:
     ps = st.session_state.ps[p["id"]]
     resumen.append({
-        "Paso":   f"{p['num']} — {p['nombre']}",
-        "Estado": {"pend": "⬜ Pendiente", "run": "🔄 Ejecutando",
-                   "ok": "✅ Completado", "err": "❌ Error"}.get(ps["estado"], "—"),
-        "Tiempo": f"{ps['dur']:.1f}s" if ps["dur"] else "—",
-        "Script": p["script"],
+        "Paso":    f"{p['num']} — {p['nombre']}",
+        "Estado":  {"pend":"⬜ Pendiente","run":"⏳ Ejecutando","ok":"✅ Completado","err":"❌ Error"}.get(ps["estado"],"—"),
+        "Tiempo":  f"{ps['dur']:.1f}s" if ps["dur"] else "—",
+        "Script":  p["script"],
     })
-
-import pandas as pd
-st.dataframe(
-    pd.DataFrame(resumen),
-    hide_index=True,
-    use_container_width=True,
+st.dataframe(pd.DataFrame(resumen), hide_index=True, use_container_width=True,
     column_config={
-        "Paso":   st.column_config.TextColumn("Paso", width=200),
-        "Estado": st.column_config.TextColumn("Estado", width=130),
+        "Paso":   st.column_config.TextColumn("Paso", width=220),
+        "Estado": st.column_config.TextColumn("Estado", width=140),
         "Tiempo": st.column_config.TextColumn("Tiempo", width=80),
         "Script": st.column_config.TextColumn("Script"),
-    },
-)
+    })

@@ -8,33 +8,86 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 
 st.set_page_config(
-    page_title="SIAQ · Explorador",
+    page_title="SIAQ · Explorador de Datos",
     page_icon="🗺️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-st.markdown("""
+CSS = """
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-[data-testid="stSidebar"] { background: linear-gradient(180deg,#0f172a,#1e293b); }
-[data-testid="stMetric"] {
-    background: #1e293b; border-radius: 10px;
-    padding: 16px; border: 1px solid #334155;
-}
-[data-testid="stMetricValue"] { color: #10B981 !important; font-size: 1.8rem !important; }
-[data-testid="stMetricLabel"] { color: #94a3b8 !important; }
-</style>
-""", unsafe_allow_html=True)
+html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
+.stApp { background: #f4f6f9; }
+[data-testid="stSidebar"] { background: linear-gradient(160deg, #002d72 0%, #001a44 100%) !important; }
+[data-testid="stSidebar"] p, [data-testid="stSidebar"] span { color: #cbd5e0 !important; }
+[data-testid="stSidebarNav"] a { color: white !important; }
 
-COLORES_CAT = {
-    "Buena": "#10B981", "Moderada": "#F59E0B",
-    "Mala": "#F97316",  "Muy mala": "#EF4444", "Peligrosa": "#9333EA",
+[data-testid="stMetric"] {
+    background: white; border-radius: 12px; padding: 16px;
+    border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border-left: 4px solid #910048;
 }
-ORDEN_CATS = ["Buena", "Moderada", "Mala", "Muy mala", "Peligrosa"]
+[data-testid="stMetricValue"] { color: #910048 !important; font-size: 1.6rem !important; font-weight: 700 !important; }
+[data-testid="stMetricLabel"] { color: #718096 !important; font-size: 0.82rem !important; }
+
+.stButton > button {
+    background: #910048 !important; color: white !important; border: none !important;
+    border-radius: 8px !important; font-weight: 600 !important;
+    font-family: 'Poppins', sans-serif !important;
+}
+.stDownloadButton > button { background: #002d72 !important; }
+
+.info-box {
+    background: #ebf4ff; border-left: 4px solid #002d72;
+    border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+    font-size: 0.87rem; color: #2a4365; line-height: 1.65;
+}
+.tip-box {
+    background: #fffbeb; border-left: 4px solid #d69e2e;
+    border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+    font-size: 0.87rem; color: #744210; line-height: 1.65;
+}
+
+.sec-head { display: flex; align-items: center; gap: 10px; margin: 28px 0 14px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; }
+.sec-head i { font-size: 1.1rem; color: #910048; }
+.sec-head h3 { font-size: 1.1rem; font-weight: 700; color: #1a202c; margin: 0; }
+
+.stat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 20px;
+    padding: 6px 14px; font-size: 0.82rem; font-weight: 600;
+    color: #4a5568; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin: 3px;
+}
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+ORDEN   = ["Buena","Moderada","Mala","Muy mala","Peligrosa"]
+COLORES = {"Buena":"#38a169","Moderada":"#d69e2e","Mala":"#dd6b20","Muy mala":"#e53e3e","Peligrosa":"#805ad5"}
+
+# ── Sidebar / Filtros ─────────────────────────────────────────────────────────
+with st.sidebar:
+    st.markdown("""
+    <div style="text-align:center;padding:24px 10px 18px;">
+        <div style="font-size:3rem;margin-bottom:8px">🌬️</div>
+        <div style="font-size:1.1rem;font-weight:700;color:white;letter-spacing:1px">SIAQ</div>
+        <div style="font-size:0.72rem;color:#94a3b8;margin-top:6px;line-height:1.6">Sistema de Calidad del Aire</div>
+    </div>
+    <div style="height:1px;background:rgba(255,255,255,0.12);margin:0 12px 18px;"></div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div style="color:white;font-size:0.88rem;font-weight:700;margin-bottom:12px;">
+      <i class="fa-solid fa-filter" style="margin-right:6px;color:#FFCC00;"></i>
+      Filtros de exploración
+    </div>
+    """, unsafe_allow_html=True)
 
 # ── Cargar datos ──────────────────────────────────────────────────────────────
 @st.cache_data
-def cargar_dataset():
+def cargar():
     path = ROOT / "data" / "processed" / "dataset_modelo.csv"
     if not path.exists():
         return pd.DataFrame()
@@ -43,267 +96,281 @@ def cargar_dataset():
         df["fecha"] = pd.to_datetime(df["fecha"], errors="coerce")
     return df
 
-@st.cache_data
-def cargar_predicciones():
-    path = ROOT / "data" / "processed" / "predicciones_generadas.csv"
-    if not path.exists():
-        return pd.DataFrame()
-    df = pd.read_csv(path)
-    if "fecha" in df.columns:
-        df["fecha"] = pd.to_datetime(df["fecha"], errors="coerce")
-    return df
-
-df   = cargar_dataset()
-pred = cargar_predicciones()
+df = cargar()
 
 # ── Header ────────────────────────────────────────────────────────────────────
-st.markdown("## 🗺️ Explorador del dataset")
-st.caption(
-    "Explora el dataset de mediciones históricas de calidad del aire en Quito (2021–2023). "
-    "Filtra por estación, categoría y período para analizar tendencias."
+st.markdown("## 🗺️ Explorador de Datos Históricos")
+st.markdown(
+    "<p style='color:#718096;font-size:0.92rem;margin-top:-8px'>"
+    "Explora y filtra las mediciones de calidad del aire de Quito 2021–2023</p>",
+    unsafe_allow_html=True,
 )
 
 if df.empty:
-    st.error("❌ Dataset no encontrado. Ejecuta los Pasos 02 y 03 en el Pipeline.")
+    st.error("❌ Dataset no encontrado. Ejecuta los **Pasos 02 y 03** en la página Pipeline.")
     st.stop()
 
-# ── Filtros laterales ─────────────────────────────────────────────────────────
-st.sidebar.markdown("### 🔍 Filtros")
+st.markdown("""
+<div class="info-box">
+  <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+  <strong>¿Qué datos estás explorando?</strong><br>
+  Este explorador muestra las <strong>910 mediciones</strong> de calidad del aire registradas en las
+  7 estaciones de la Red REMMAQ de Quito entre 2021 y 2023. Usa los filtros del menú lateral
+  para enfocarte en una estación, período o categoría específica.
+</div>
+""", unsafe_allow_html=True)
 
-estaciones_disp = sorted(df["estacion"].dropna().unique()) if "estacion" in df.columns else []
-estaciones_sel = st.sidebar.multiselect(
-    "Estaciones", estaciones_disp, default=estaciones_disp,
-    help="Selecciona una o más estaciones de monitoreo"
-)
+# Filtros
+with st.sidebar:
+    estaciones = sorted(df["estacion"].dropna().unique()) if "estacion" in df.columns else []
+    est_sel = st.multiselect("🏙️ Estaciones", estaciones, default=estaciones)
 
-cats_disp = [c for c in ORDEN_CATS if c in df.get("categoria_calidad", pd.Series()).unique()]
-if not cats_disp and "categoria_calidad" in df.columns:
-    cats_disp = sorted(df["categoria_calidad"].dropna().unique())
-cats_sel = st.sidebar.multiselect(
-    "Categorías de calidad", cats_disp if cats_disp else ORDEN_CATS,
-    default=cats_disp if cats_disp else ORDEN_CATS,
-)
+    cats_disp = [c for c in ORDEN if "categoria_calidad" in df.columns and c in df["categoria_calidad"].unique()]
+    if not cats_disp and "categoria_calidad" in df.columns:
+        cats_disp = sorted(df["categoria_calidad"].dropna().unique())
+    cats_sel = st.multiselect("🎨 Categorías", cats_disp, default=cats_disp)
 
-if "fecha" in df.columns and df["fecha"].notna().any():
-    fecha_min = df["fecha"].min().date()
-    fecha_max = df["fecha"].max().date()
-    fecha_rango = st.sidebar.date_input(
-        "Rango de fechas",
-        value=(fecha_min, fecha_max),
-        min_value=fecha_min, max_value=fecha_max,
-    )
-else:
-    fecha_rango = None
+    if "fecha" in df.columns and df["fecha"].notna().any():
+        fmin, fmax = df["fecha"].min().date(), df["fecha"].max().date()
+        frango = st.date_input("📅 Rango de fechas", value=(fmin,fmax), min_value=fmin, max_value=fmax)
+    else:
+        frango = None
 
-st.sidebar.divider()
-st.sidebar.caption("SIAQ · Dataset REMMAQ simulado · Quito 2021–2023")
+    st.divider()
+    st.caption("SIAQ · REMMAQ Quito 2021–2023")
+    st.caption("Irene Michelle Lozano Bayas · UIDE 2026")
 
 # Aplicar filtros
 df_f = df.copy()
-if estaciones_sel and "estacion" in df_f.columns:
-    df_f = df_f[df_f["estacion"].isin(estaciones_sel)]
+if est_sel and "estacion" in df_f.columns:
+    df_f = df_f[df_f["estacion"].isin(est_sel)]
 if cats_sel and "categoria_calidad" in df_f.columns:
     df_f = df_f[df_f["categoria_calidad"].isin(cats_sel)]
-if fecha_rango and len(fecha_rango) == 2 and "fecha" in df_f.columns:
-    df_f = df_f[
-        (df_f["fecha"].dt.date >= fecha_rango[0]) &
-        (df_f["fecha"].dt.date <= fecha_rango[1])
-    ]
+if frango and len(frango)==2 and "fecha" in df_f.columns:
+    df_f = df_f[(df_f["fecha"].dt.date >= frango[0]) & (df_f["fecha"].dt.date <= frango[1])]
 
 # ── Métricas del subset ───────────────────────────────────────────────────────
 total = len(df_f)
-pm25_media = df_f["pm25"].mean() if "pm25" in df_f.columns else 0
-temp_media = df_f["temperatura"].mean() if "temperatura" in df_f.columns else 0
-hum_media  = df_f["humedad"].mean() if "humedad" in df_f.columns else 0
+c1,c2,c3,c4 = st.columns(4)
+c1.metric("Registros seleccionados", f"{total:,}", f"de {len(df):,} total")
+c2.metric("PM2.5 promedio", f"{df_f['pm25'].mean():.1f} µg/m³" if "pm25" in df_f.columns else "N/D")
+c3.metric("Temperatura promedio", f"{df_f['temperatura'].mean():.1f} °C" if "temperatura" in df_f.columns else "N/D")
+c4.metric("Humedad promedio", f"{df_f['humedad'].mean():.1f} %" if "humedad" in df_f.columns else "N/D")
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Registros filtrados", f"{total:,}", f"de {len(df):,} total")
-c2.metric("PM2.5 media",  f"{pm25_media:.1f} µg/m³")
-c3.metric("Temperatura media", f"{temp_media:.1f} °C")
-c4.metric("Humedad media", f"{hum_media:.1f} %")
+# Categoría dominante
+if "categoria_calidad" in df_f.columns and not df_f.empty:
+    vc = df_f["categoria_calidad"].value_counts()
+    st.markdown("<div style='margin-top:12px'>", unsafe_allow_html=True)
+    for cat, cnt in vc.items():
+        pct = cnt/total*100
+        color = COLORES.get(str(cat),"#6b7280")
+        st.markdown(
+            f'<span class="stat-pill"><span style="color:{color}">●</span> {cat}: <strong>{cnt}</strong> ({pct:.1f}%)</span>',
+            unsafe_allow_html=True,
+        )
+    st.markdown("</div>", unsafe_allow_html=True)
 
 st.divider()
 
-# ── Distribución temporal de categorías ──────────────────────────────────────
+# ── Evolución temporal ────────────────────────────────────────────────────────
 if "fecha" in df_f.columns and "categoria_calidad" in df_f.columns and not df_f.empty:
-    st.markdown("### 📅 Evolución temporal de la calidad del aire")
+    st.markdown("""
+    <div class="sec-head">
+      <i class="fa-solid fa-chart-line"></i>
+      <h3>¿Cómo ha variado la calidad del aire en el tiempo?</h3>
+    </div>
+    <p style="font-size:0.85rem;color:#718096;margin-bottom:12px">
+      Cada barra representa un mes. Los colores muestran cuántos días de cada categoría hubo.
+      Busca patrones: ¿hay meses más contaminados? ¿Hay tendencia a mejorar?
+    </p>
+    """, unsafe_allow_html=True)
 
-    df_mes = (
-        df_f.assign(mes_anio=df_f["fecha"].dt.to_period("M").astype(str))
-        .groupby(["mes_anio", "categoria_calidad"])
-        .size()
-        .reset_index(name="count")
-    )
-
-    fig_time = go.Figure()
-    for cat in ORDEN_CATS:
-        sub = df_mes[df_mes["categoria_calidad"] == cat]
-        if sub.empty:
-            continue
-        fig_time.add_trace(go.Bar(
-            x=sub["mes_anio"], y=sub["count"],
-            name=cat, marker_color=COLORES_CAT.get(cat, "#6B7280"),
+    df_mes = (df_f.assign(mes_anio=df_f["fecha"].dt.to_period("M").astype(str))
+              .groupby(["mes_anio","categoria_calidad"]).size().reset_index(name="count"))
+    fig_t = go.Figure()
+    for cat in ORDEN:
+        sub = df_mes[df_mes["categoria_calidad"]==cat]
+        if sub.empty: continue
+        fig_t.add_trace(go.Bar(
+            x=sub["mes_anio"], y=sub["count"], name=cat,
+            marker_color=COLORES.get(cat,"#6b7280"),
             hovertemplate=f"<b>{cat}</b><br>%{{x}}<br>%{{y}} registros<extra></extra>",
         ))
-
-    fig_time.update_layout(
-        barmode="stack",
-        plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-        font_color="#94a3b8", legend_font_color="#94a3b8",
-        xaxis=dict(gridcolor="#1e293b", title="Mes"),
-        yaxis=dict(gridcolor="#1e293b", title="Registros"),
-        margin=dict(t=20, b=20, l=20, r=20), height=320,
-        legend=dict(orientation="h", yanchor="bottom", y=1.02),
+    fig_t.update_layout(
+        barmode="stack", plot_bgcolor="white", paper_bgcolor="white", font_color="#4a5568",
+        legend=dict(orientation="h",yanchor="bottom",y=1.02),
+        xaxis=dict(gridcolor="#f0f0f0",title="Mes"),
+        yaxis=dict(gridcolor="#f0f0f0",title="Registros"),
+        margin=dict(t=40,b=10,l=10,r=10), height=320,
     )
-    st.plotly_chart(fig_time, use_container_width=True)
+    st.plotly_chart(fig_t, use_container_width=True)
     st.divider()
 
 # ── PM2.5 por estación ────────────────────────────────────────────────────────
-col_box, col_cat = st.columns(2)
+col_bx, col_cat = st.columns(2)
 
-with col_box:
-    st.markdown("### 🏭 PM2.5 por estación")
+with col_bx:
+    st.markdown("""
+    <div class="sec-head" style="margin-top:0">
+      <i class="fa-solid fa-map-location-dot"></i>
+      <h3>PM2.5 por estación</h3>
+    </div>
+    <p style="font-size:0.82rem;color:#718096;margin-bottom:10px">
+      El diagrama de caja muestra el rango típico. El punto central es la mediana.
+      Los puntos fuera de la caja son días atípicos (muy buenos o muy malos).
+    </p>
+    """, unsafe_allow_html=True)
     if "pm25" in df_f.columns and "estacion" in df_f.columns and not df_f.empty:
-        est_order = df_f.groupby("estacion")["pm25"].median().sort_values(ascending=False).index.tolist()
-        fig_box = go.Figure()
-        for est in est_order:
-            vals = df_f[df_f["estacion"] == est]["pm25"].dropna()
-            fig_box.add_trace(go.Box(
-                y=vals, name=est, boxpoints="outliers",
-                marker_color="#10B981", line_color="#10B981",
-                hovertemplate=f"<b>{est}</b><br>PM2.5: %{{y:.2f}}<extra></extra>",
-            ))
-        fig_box.update_layout(
-            plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-            font_color="#94a3b8", showlegend=False,
-            yaxis=dict(gridcolor="#1e293b", title="PM2.5 (µg/m³)"),
-            margin=dict(t=20, b=20, l=20, r=20), height=340,
+        est_ord = df_f.groupby("estacion")["pm25"].median().sort_values(ascending=False).index.tolist()
+        fig_bx = go.Figure()
+        for est in est_ord:
+            vals = df_f[df_f["estacion"]==est]["pm25"].dropna()
+            fig_bx.add_trace(go.Box(y=vals, name=est, boxpoints="outliers",
+                marker_color="#910048", line_color="#910048",
+                hovertemplate=f"<b>{est}</b><br>PM2.5: %{{y:.1f}}<extra></extra>"))
+        fig_bx.update_layout(
+            plot_bgcolor="white", paper_bgcolor="white", font_color="#4a5568",
+            showlegend=False, yaxis=dict(gridcolor="#f0f0f0", title="PM2.5 (µg/m³)"),
+            margin=dict(t=10,b=10,l=10,r=10), height=340,
         )
-        st.plotly_chart(fig_box, use_container_width=True)
+        st.plotly_chart(fig_bx, use_container_width=True)
 
 with col_cat:
-    st.markdown("### 🎨 Categorías por estación")
+    st.markdown("""
+    <div class="sec-head" style="margin-top:0">
+      <i class="fa-solid fa-chart-bar"></i>
+      <h3>Distribución de categorías</h3>
+    </div>
+    <p style="font-size:0.82rem;color:#718096;margin-bottom:10px">
+      Proporción de días de cada categoría en cada estación.
+      ¿Cuál es la estación más y menos contaminada de Quito?
+    </p>
+    """, unsafe_allow_html=True)
     if "categoria_calidad" in df_f.columns and "estacion" in df_f.columns and not df_f.empty:
-        cross = pd.crosstab(df_f["estacion"], df_f["categoria_calidad"])
-        cross_pct = cross.div(cross.sum(axis=1), axis=0)
-
-        fig_cat = go.Figure()
-        for cat in ORDEN_CATS:
-            if cat not in cross_pct.columns:
-                continue
-            fig_cat.add_trace(go.Bar(
-                name=cat,
-                x=cross_pct.index.tolist(),
-                y=cross_pct[cat].values,
-                marker_color=COLORES_CAT.get(cat, "#6B7280"),
+        cross = pd.crosstab(df_f["estacion"],df_f["categoria_calidad"])
+        cross_pct = cross.div(cross.sum(axis=1),axis=0)
+        fig_c = go.Figure()
+        for cat in ORDEN:
+            if cat not in cross_pct.columns: continue
+            fig_c.add_trace(go.Bar(
+                name=cat, x=cross_pct.index.tolist(), y=cross_pct[cat].values,
+                marker_color=COLORES.get(cat,"#6b7280"),
                 hovertemplate=f"<b>{cat}</b><br>%{{x}}: %{{y:.1%}}<extra></extra>",
             ))
-        fig_cat.update_layout(
-            barmode="stack",
-            plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-            font_color="#94a3b8", legend_font_color="#94a3b8",
-            xaxis=dict(gridcolor="#1e293b"),
-            yaxis=dict(gridcolor="#1e293b", tickformat=".0%", title="Proporción"),
-            margin=dict(t=20, b=20, l=20, r=20), height=340,
-            legend=dict(orientation="h", yanchor="bottom", y=1.02),
+        fig_c.update_layout(
+            barmode="stack", plot_bgcolor="white", paper_bgcolor="white", font_color="#4a5568",
+            legend=dict(orientation="h",yanchor="bottom",y=1.02),
+            xaxis=dict(gridcolor="#f0f0f0"),
+            yaxis=dict(gridcolor="#f0f0f0",tickformat=".0%",title="Proporción"),
+            margin=dict(t=40,b=10,l=10,r=10), height=340,
         )
-        st.plotly_chart(fig_cat, use_container_width=True)
+        st.plotly_chart(fig_c, use_container_width=True)
 
 st.divider()
 
-# ── Correlación de variables ──────────────────────────────────────────────────
-st.markdown("### 🔗 Correlación entre variables")
+# ── Correlación ───────────────────────────────────────────────────────────────
+st.markdown("""
+<div class="sec-head">
+  <i class="fa-solid fa-network-wired"></i>
+  <h3>¿Qué variables se relacionan entre sí?</h3>
+</div>
+<div class="tip-box">
+  <i class="fa-solid fa-lightbulb" style="margin-right:8px;"></i>
+  <strong>Cómo leer esta tabla:</strong>
+  Valores cercanos a <strong>1.0</strong> (azul oscuro) = las dos variables suben juntas.
+  Valores cercanos a <strong>-1.0</strong> (rojo) = cuando una sube, la otra baja.
+  Valores cerca de <strong>0</strong> = no hay relación clara.
+</div>
+""", unsafe_allow_html=True)
 
-NUMERICAS = ["pm25","pm10","co","no2","o3","so2","temperatura","humedad","velocidad_viento","precipitacion","radiacion_solar"]
-cols_disp = [c for c in NUMERICAS if c in df_f.columns]
+NUMS = ["pm25","pm10","co","no2","o3","so2","temperatura","humedad","velocidad_viento","precipitacion","radiacion_solar"]
+NUMS_NAMES = {"pm25":"PM2.5","pm10":"PM10","co":"CO","no2":"NO₂","o3":"O₃","so2":"SO₂",
+              "temperatura":"Temp.","humedad":"Humedad","velocidad_viento":"Viento",
+              "precipitacion":"Lluvia","radiacion_solar":"Radiación"}
+cols_n = [c for c in NUMS if c in df_f.columns]
 
-if len(cols_disp) >= 3 and not df_f.empty:
-    corr = df_f[cols_disp].corr()
-    fig_corr = go.Figure(go.Heatmap(
-        z=corr.values,
-        x=corr.columns.tolist(),
-        y=corr.index.tolist(),
-        colorscale="RdBu",
-        zmid=0,
-        text=np.round(corr.values, 2),
-        texttemplate="%{text}",
-        hovertemplate="<b>%{y} × %{x}</b><br>r = %{z:.3f}<extra></extra>",
+if len(cols_n) >= 3 and not df_f.empty:
+    corr = df_f[cols_n].corr()
+    labels = [NUMS_NAMES.get(c,c) for c in corr.columns]
+    fig_r = go.Figure(go.Heatmap(
+        z=corr.values, x=labels, y=labels,
+        colorscale="RdBu", zmid=0,
+        text=np.round(corr.values,2), texttemplate="%{text}",
         showscale=True,
+        hovertemplate="<b>%{y} × %{x}</b><br>Correlación: %{z:.3f}<extra></extra>",
     ))
-    fig_corr.update_layout(
-        plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-        font_color="#94a3b8",
-        margin=dict(t=20, b=20, l=20, r=20), height=420,
+    fig_r.update_layout(
+        plot_bgcolor="white", paper_bgcolor="white", font_color="#4a5568",
+        margin=dict(t=10,b=10,l=10,r=10), height=400,
     )
-    st.plotly_chart(fig_corr, use_container_width=True)
+    st.plotly_chart(fig_r, use_container_width=True)
+    st.divider()
 
-st.divider()
+# ── Scatter plots ─────────────────────────────────────────────────────────────
+st.markdown("""
+<div class="sec-head">
+  <i class="fa-solid fa-circle-dot"></i>
+  <h3>Relación entre contaminación y clima</h3>
+</div>
+<p style="font-size:0.85rem;color:#718096;margin-bottom:8px">
+  Cada punto representa un día de medición, coloreado según la categoría de calidad del aire.
+  ¿Hay más contaminación cuando hace más calor? ¿La lluvia limpia el aire?
+</p>
+""", unsafe_allow_html=True)
 
-# ── Scatter PM2.5 vs temperatura ─────────────────────────────────────────────
-col_sc1, col_sc2 = st.columns(2)
+def scatter_plot(x_col, y_col, x_title, y_title):
+    if x_col not in df_f.columns or y_col not in df_f.columns or df_f.empty:
+        return None
+    sample = df_f.sample(min(500,len(df_f)),random_state=42) if len(df_f)>500 else df_f
+    cats_s = sample["categoria_calidad"].fillna("N/A") if "categoria_calidad" in sample.columns else pd.Series(["N/A"]*len(sample))
+    fig = go.Figure(go.Scatter(
+        x=sample[x_col], y=sample[y_col], mode="markers",
+        marker=dict(color=[COLORES.get(c,"#6b7280") for c in cats_s], size=6, opacity=0.75),
+        text=cats_s,
+        hovertemplate=f"{x_title}: %{{x:.1f}}<br>{y_title}: %{{y:.1f}}<br>Categoría: %{{text}}<extra></extra>",
+    ))
+    fig.update_layout(
+        plot_bgcolor="white", paper_bgcolor="white", font_color="#4a5568",
+        xaxis=dict(gridcolor="#f0f0f0",title=x_title),
+        yaxis=dict(gridcolor="#f0f0f0",title=y_title),
+        margin=dict(t=10,b=10,l=10,r=10), height=300,
+    )
+    return fig
 
-with col_sc1:
-    st.markdown("### 🌡️ PM2.5 vs Temperatura")
-    if "pm25" in df_f.columns and "temperatura" in df_f.columns and not df_f.empty:
-        sample = df_f.sample(min(500, len(df_f)), random_state=42) if len(df_f) > 500 else df_f
-        colors_sc = sample["categoria_calidad"].map(COLORES_CAT).fillna("#6B7280") if "categoria_calidad" in sample.columns else "#10B981"
-        cats_sc   = sample["categoria_calidad"].fillna("N/A") if "categoria_calidad" in sample.columns else "N/A"
+col_s1, col_s2 = st.columns(2)
+with col_s1:
+    st.markdown("<p style='font-size:0.88rem;font-weight:700;color:#1a202c;margin-bottom:4px'>🌡️ Temperatura vs PM2.5</p>", unsafe_allow_html=True)
+    f1 = scatter_plot("temperatura","pm25","Temperatura (°C)","PM2.5 (µg/m³)")
+    if f1: st.plotly_chart(f1, use_container_width=True)
 
-        fig_sc = go.Figure(go.Scatter(
-            x=sample["temperatura"], y=sample["pm25"],
-            mode="markers",
-            marker=dict(color=list(colors_sc), size=5, opacity=0.7),
-            text=cats_sc,
-            hovertemplate="Temp: %{x:.1f}°C<br>PM2.5: %{y:.2f}<br>Cat: %{text}<extra></extra>",
-        ))
-        fig_sc.update_layout(
-            plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-            font_color="#94a3b8",
-            xaxis=dict(gridcolor="#1e293b", title="Temperatura (°C)"),
-            yaxis=dict(gridcolor="#1e293b", title="PM2.5 (µg/m³)"),
-            margin=dict(t=20, b=20, l=20, r=20), height=320,
-        )
-        st.plotly_chart(fig_sc, use_container_width=True)
+with col_s2:
+    st.markdown("<p style='font-size:0.88rem;font-weight:700;color:#1a202c;margin-bottom:4px'>🌧️ Precipitación vs PM2.5</p>", unsafe_allow_html=True)
+    f2 = scatter_plot("precipitacion","pm25","Precipitación (mm)","PM2.5 (µg/m³)")
+    if f2: st.plotly_chart(f2, use_container_width=True)
 
-with col_sc2:
-    st.markdown("### 💧 PM2.5 vs Humedad")
-    if "pm25" in df_f.columns and "humedad" in df_f.columns and not df_f.empty:
-        sample = df_f.sample(min(500, len(df_f)), random_state=42) if len(df_f) > 500 else df_f
-        colors_sc = sample["categoria_calidad"].map(COLORES_CAT).fillna("#6B7280") if "categoria_calidad" in sample.columns else "#10B981"
-        cats_sc   = sample["categoria_calidad"].fillna("N/A") if "categoria_calidad" in sample.columns else "N/A"
-
-        fig_h2 = go.Figure(go.Scatter(
-            x=sample["humedad"], y=sample["pm25"],
-            mode="markers",
-            marker=dict(color=list(colors_sc), size=5, opacity=0.7),
-            text=cats_sc,
-            hovertemplate="Humedad: %{x:.1f}%<br>PM2.5: %{y:.2f}<br>Cat: %{text}<extra></extra>",
-        ))
-        fig_h2.update_layout(
-            plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-            font_color="#94a3b8",
-            xaxis=dict(gridcolor="#1e293b", title="Humedad (%)"),
-            yaxis=dict(gridcolor="#1e293b", title="PM2.5 (µg/m³)"),
-            margin=dict(t=20, b=20, l=20, r=20), height=320,
-        )
-        st.plotly_chart(fig_h2, use_container_width=True)
+# Leyenda de colores
+if "categoria_calidad" in df_f.columns:
+    st.markdown("<div style='font-size:0.78rem;color:#718096;margin-top:4px'>Colores: ", unsafe_allow_html=True)
+    for cat, col in COLORES.items():
+        if cat in df_f["categoria_calidad"].unique():
+            st.markdown(f'<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;color:{col}"><span style="font-size:1.1rem">●</span>{cat}</span>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
 st.divider()
 
 # ── Tabla de datos ────────────────────────────────────────────────────────────
-with st.expander(f"📋 Tabla de datos ({total:,} registros filtrados)", expanded=False):
-    cols_show = [c for c in ["fecha", "estacion", "categoria_calidad", "pm25", "pm10", "temperatura",
-                              "humedad", "velocidad_viento", "precipitacion"] if c in df_f.columns]
-    st.dataframe(
-        df_f[cols_show].sort_values("fecha").reset_index(drop=True) if "fecha" in df_f.columns else df_f[cols_show],
-        hide_index=True,
-        use_container_width=True,
-        height=400,
-    )
-    csv_bytes = df_f[cols_show].to_csv(index=False).encode("utf-8")
-    st.download_button(
-        "⬇️ Descargar CSV filtrado",
-        data=csv_bytes,
-        file_name="siaq_datos_filtrados.csv",
-        mime="text/csv",
-    )
+with st.expander(f"📋 Ver tabla de datos ({total:,} registros filtrados)", expanded=False):
+    st.markdown("""
+    <div class="info-box" style="margin-bottom:12px;">
+      <i class="fa-solid fa-circle-info" style="color:#002d72;margin-right:8px;"></i>
+      Puedes descargar los datos filtrados como archivo CSV para abrirlos en Excel o Google Sheets.
+    </div>
+    """, unsafe_allow_html=True)
+    cols_show = [c for c in ["fecha","estacion","categoria_calidad","pm25","pm10","temperatura",
+                               "humedad","velocidad_viento","precipitacion"] if c in df_f.columns]
+    df_show = df_f[cols_show].sort_values("fecha").reset_index(drop=True) if "fecha" in df_f.columns else df_f[cols_show]
+    st.dataframe(df_show, hide_index=True, use_container_width=True, height=400)
+    csv_b = df_f[cols_show].to_csv(index=False).encode("utf-8")
+    st.download_button("⬇️ Descargar datos como CSV", data=csv_b,
+                       file_name="siaq_datos_filtrados.csv", mime="text/csv",
+                       help="Abre el archivo en Excel o Google Sheets para análisis adicional")
