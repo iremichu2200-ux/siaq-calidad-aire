@@ -575,6 +575,7 @@ def exportar_datasets(
 
 def ejecutar_pipeline_limpieza(
     solo_ejemplo: bool = False,
+    usar_api: bool = False,
     verbose: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
@@ -590,8 +591,22 @@ def ejecutar_pipeline_limpieza(
 
     # ── PASO 1: Cargar datos crudos
     logger.info("Paso 1/5: Cargando datos...")
-    df_aire_raw  = leer_datos_aire(solo_ejemplo=solo_ejemplo)
-    df_clima_raw = leer_datos_clima(solo_ejemplo=solo_ejemplo)
+    df_aire_raw = leer_datos_aire(solo_ejemplo=solo_ejemplo, usar_api=usar_api)
+
+    if usar_api and df_aire_raw.attrs.get("fuente_api") and len(df_aire_raw) < 50:
+        logger.warning(
+            "La API entrego menos de 50 registros de aire. "
+            "Se usara el dataset local para mantener entrenamiento reproducible."
+        )
+        df_aire_raw = leer_datos_aire(solo_ejemplo=solo_ejemplo, usar_api=False)
+
+    # Si la API de aire no entrega datos, se mantiene clima local para conservar
+    # fechas compatibles con el dataset historico de respaldo.
+    usar_api_clima = usar_api and bool(df_aire_raw.attrs.get("fuente_api"))
+    df_clima_raw = leer_datos_clima(
+        solo_ejemplo=solo_ejemplo,
+        usar_api=usar_api_clima,
+    )
 
     # ── PASO 2: Limpiar datos de calidad del aire
     logger.info("Paso 2/5: Limpiando datos de calidad del aire...")
@@ -645,8 +660,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Mostrar reportes detallados de cada paso de limpieza",
     )
+    parser.add_argument(
+        "--usar-api",
+        action="store_true",
+        help="Intentar usar APIs externas antes del fallback local",
+    )
     args = parser.parse_args()
     ejecutar_pipeline_limpieza(
         solo_ejemplo=args.solo_ejemplo,
+        usar_api=args.usar_api,
         verbose=args.verbose,
     )

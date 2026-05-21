@@ -1,7 +1,7 @@
 {
   "nombre_modelo": "Regresion Logistica",
   "version": "1.0.0",
-  "fecha_entrenamiento": "2026-05-06 21:36:16",
+  "fecha_entrenamiento": "2026-05-20 17:57:25",
   "variables_utilizadas": [
     "pm10",
     "co",

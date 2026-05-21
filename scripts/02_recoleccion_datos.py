@@ -27,12 +27,15 @@ EJECUCIÓN:
 
 import sys
 import argparse
+import os
+import re
 import warnings
 from pathlib import Path
 from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+import requests
 
 # ── Importar configuración central del proyecto
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -42,6 +45,10 @@ from scripts.configuracion import (
 )
 
 warnings.filterwarnings("ignore")
+
+# Evita errores de impresion en consolas Windows configuradas con cp1252.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -61,6 +68,76 @@ ESTACIONES_QUITO = [
     {"nombre": "Carapungo",   "ciudad": "Quito", "zona": "Norte",    "lat": -0.0798, "lon": -78.4506, "factor": 1.20},
     {"nombre": "Los Chillos", "ciudad": "Quito", "zona": "Valle",    "lat": -0.2939, "lon": -78.4361, "factor": 0.70},
 ]
+
+API_TIMEOUT = 20
+QUITO_LAT = -0.1807
+QUITO_LON = -78.4678
+
+OPENAQ_PARAM_MAP = {
+    "pm25": "pm25",
+    "pm2.5": "pm25",
+    "pm10": "pm10",
+    "co": "co",
+    "no2": "no2",
+    "o3": "o3",
+    "so2": "so2",
+}
+
+
+def _env_bool(nombre: str, default: bool = False) -> bool:
+    """Interpreta variables de entorno booleanas sin exponer credenciales."""
+    valor = os.getenv(nombre)
+    if valor is None:
+        return default
+    return valor.strip().lower() in {"1", "true", "yes", "si", "sí", "on"}
+
+
+def _api_activada(usar_api: bool | None = None) -> bool:
+    """Define si se debe intentar consulta por API antes del fallback local."""
+    if usar_api is not None:
+        return usar_api
+    modo = os.getenv("SIAQ_DATA_SOURCE", "").strip().lower()
+    return modo in {"api", "apis", "live", "online"} or _env_bool("SIAQ_USE_API")
+
+
+def _rango_fechas_api(dias: int = 7) -> tuple[str, str]:
+    """Obtiene un rango corto para APIs en formato YYYY-MM-DD."""
+    fecha_fin = os.getenv("SIAQ_API_FECHA_FIN")
+    fecha_inicio = os.getenv("SIAQ_API_FECHA_INICIO")
+    if fecha_fin:
+        fin = pd.to_datetime(fecha_fin).date()
+    else:
+        fin = date.today() - timedelta(days=1)
+    if fecha_inicio:
+        inicio = pd.to_datetime(fecha_inicio).date()
+    else:
+        inicio = fin - timedelta(days=dias - 1)
+    return inicio.isoformat(), fin.isoformat()
+
+
+def _request_json(url: str, *, params: dict | None = None, headers: dict | None = None) -> dict:
+    """Ejecuta una peticion GET y retorna JSON validado."""
+    try:
+        respuesta = requests.get(url, params=params, headers=headers, timeout=API_TIMEOUT)
+        respuesta.raise_for_status()
+        return respuesta.json()
+    except requests.RequestException as exc:
+        raise RuntimeError(_sanitizar_error(exc)) from exc
+
+
+def _sanitizar_error(error: Exception) -> str:
+    """Oculta tokens o llaves API antes de escribir mensajes en consola/UI."""
+    texto = str(error)
+    texto = re.sub(
+        r"([?&](?:token|api_key|apikey|key)=)[^&\s]+",
+        r"\1***",
+        texto,
+        flags=re.IGNORECASE,
+    )
+    for secreto in (os.getenv("WAQI_TOKEN"), os.getenv("OPENAQ_API_KEY")):
+        if secreto:
+            texto = texto.replace(secreto, "***")
+    return texto
 
 
 def _generar_pm25_base_diario(fechas: list, rng: np.random.Generator) -> np.ndarray:
@@ -249,6 +326,220 @@ def guardar_datos_ejemplo() -> tuple[Path, Path]:
     return ruta_aire, ruta_clima
 
 
+def recolectar_clima_nasa_power(
+    fecha_inicio: str | None = None,
+    fecha_fin: str | None = None,
+) -> pd.DataFrame:
+    """
+    Consulta NASA POWER para obtener variables meteorologicas de Quito.
+
+    NASA POWER no requiere token para este uso puntual. Se usa un rango corto
+    para evitar cargas grandes y respetar el servicio publico.
+    """
+    if not fecha_inicio or not fecha_fin:
+        fecha_inicio, fecha_fin = _rango_fechas_api()
+
+    params = {
+        "parameters": "T2M,T2M_MAX,T2M_MIN,RH2M,WS10M,PRECTOTCORR,ALLSKY_SFC_SW_DWN",
+        "community": os.getenv("NASA_POWER_COMMUNITY", "RE"),
+        "longitude": float(os.getenv("SIAQ_QUITO_LON", QUITO_LON)),
+        "latitude": float(os.getenv("SIAQ_QUITO_LAT", QUITO_LAT)),
+        "start": fecha_inicio.replace("-", ""),
+        "end": fecha_fin.replace("-", ""),
+        "format": "JSON",
+        "time-standard": "UTC",
+    }
+    payload = _request_json(
+        "https://power.larc.nasa.gov/api/temporal/daily/point",
+        params=params,
+    )
+    parametros = payload.get("properties", {}).get("parameter", {})
+    fechas = sorted({f for serie in parametros.values() for f in serie.keys()})
+
+    filas = []
+    for fecha_api in fechas:
+        filas.append({
+            "fecha": pd.to_datetime(fecha_api, format="%Y%m%d").date().isoformat(),
+            "ciudad": "Quito",
+            "temperatura": parametros.get("T2M", {}).get(fecha_api),
+            "temperatura_max": parametros.get("T2M_MAX", {}).get(fecha_api),
+            "temperatura_min": parametros.get("T2M_MIN", {}).get(fecha_api),
+            "humedad": parametros.get("RH2M", {}).get(fecha_api),
+            "velocidad_viento": parametros.get("WS10M", {}).get(fecha_api),
+            "precipitacion": parametros.get("PRECTOTCORR", {}).get(fecha_api),
+            "radiacion_solar": parametros.get("ALLSKY_SFC_SW_DWN", {}).get(fecha_api),
+        })
+
+    df = pd.DataFrame(filas, columns=COLUMNAS_CLIMA)
+    df.attrs["fuente_api"] = "NASA POWER"
+    logger.info(f"API NASA POWER: {len(df)} filas meteorologicas obtenidas.")
+    return df
+
+
+def _openaq_headers() -> dict | None:
+    """Construye headers de OpenAQ si existe API key gratuita configurada."""
+    api_key = os.getenv("OPENAQ_API_KEY", "").strip()
+    if not api_key:
+        logger.info("OpenAQ omitido: falta OPENAQ_API_KEY en el entorno.")
+        return None
+    return {"X-API-Key": api_key}
+
+
+def _descubrir_openaq_locations(headers: dict) -> list[dict]:
+    """Busca estaciones cercanas a Quito en OpenAQ v3."""
+    ids_configurados = [
+        item.strip()
+        for item in os.getenv("OPENAQ_LOCATION_IDS", "").split(",")
+        if item.strip()
+    ]
+    if ids_configurados:
+        return [
+            {
+                "id": int(item),
+                "name": f"OpenAQ {item}",
+                "sensors": _obtener_sensores_openaq(int(item), headers),
+            }
+            for item in ids_configurados
+        ]
+
+    params = {
+        "coordinates": f"{os.getenv('SIAQ_QUITO_LAT', QUITO_LAT)},{os.getenv('SIAQ_QUITO_LON', QUITO_LON)}",
+        "radius": int(os.getenv("OPENAQ_RADIUS_METERS", "25000")),
+        "iso": os.getenv("OPENAQ_COUNTRY_ISO", "EC"),
+        "limit": int(os.getenv("OPENAQ_LOCATION_LIMIT", "5")),
+    }
+    payload = _request_json("https://api.openaq.org/v3/locations", params=params, headers=headers)
+    return payload.get("results", [])
+
+
+def _obtener_sensores_openaq(location_id: int, headers: dict) -> list[dict]:
+    """Obtiene sensores de una estacion OpenAQ para mapear contaminantes."""
+    try:
+        payload = _request_json(
+            f"https://api.openaq.org/v3/locations/{location_id}/sensors",
+            params={"limit": 100},
+            headers=headers,
+        )
+        return payload.get("results", [])
+    except Exception as exc:
+        logger.warning(f"OpenAQ no pudo obtener sensores de location {location_id}: {_sanitizar_error(exc)}")
+        return []
+
+
+def recolectar_aire_openaq() -> pd.DataFrame | None:
+    """
+    Consulta OpenAQ v3 para datos recientes de calidad del aire en Quito.
+
+    Requiere OPENAQ_API_KEY. Si la cobertura local no entrega PM2.5, se deja
+    que el flujo use el siguiente origen disponible.
+    """
+    headers = _openaq_headers()
+    if headers is None:
+        return None
+
+    try:
+        locations = _descubrir_openaq_locations(headers)
+    except Exception as exc:
+        logger.warning(f"OpenAQ no pudo listar estaciones cercanas: {_sanitizar_error(exc)}")
+        return None
+
+    filas = []
+    for location in locations:
+        location_id = location.get("id")
+        if location_id is None:
+            continue
+        sensores_raw = location.get("sensors") or _obtener_sensores_openaq(int(location_id), headers)
+        sensores = {
+            sensor.get("id"): sensor.get("parameter", {}).get("name", "").lower()
+            for sensor in sensores_raw
+        }
+        try:
+            payload = _request_json(
+                f"https://api.openaq.org/v3/locations/{location_id}/latest",
+                params={"limit": 100},
+                headers=headers,
+            )
+        except Exception as exc:
+            logger.warning(f"OpenAQ omitio location {location_id}: {_sanitizar_error(exc)}")
+            continue
+
+        fila = {
+            "fecha": date.today().isoformat(),
+            "estacion": location.get("name") or f"OpenAQ {location_id}",
+            "ciudad": "Quito",
+        }
+        for medicion in payload.get("results", []):
+            sensor_id = medicion.get("sensorsId")
+            nombre_parametro = sensores.get(sensor_id, "")
+            parametro = OPENAQ_PARAM_MAP.get(nombre_parametro)
+            if not parametro:
+                continue
+            fecha_local = medicion.get("datetime", {}).get("local")
+            if fecha_local:
+                fila["fecha"] = pd.to_datetime(fecha_local).date().isoformat()
+            fila[parametro] = medicion.get("value")
+
+        if "pm25" in fila:
+            for col in COLUMNAS_AIRE:
+                fila.setdefault(col, np.nan)
+            filas.append(fila)
+
+    if not filas:
+        logger.warning("OpenAQ no devolvio mediciones con PM2.5 para Quito.")
+        return None
+
+    df = pd.DataFrame(filas, columns=COLUMNAS_AIRE)
+    df.attrs["fuente_api"] = "OpenAQ"
+    logger.info(f"API OpenAQ: {len(df)} filas de aire obtenidas.")
+    return df
+
+
+def recolectar_aire_waqi() -> pd.DataFrame | None:
+    """
+    Consulta WAQI/AQICN como fuente alternativa de calidad del aire.
+
+    Requiere WAQI_TOKEN. El resultado puede depender de la estacion disponible
+    para Quito y de las variables que publique el proveedor.
+    """
+    token = os.getenv("WAQI_TOKEN", "").strip()
+    if not token:
+        logger.info("WAQI omitido: falta WAQI_TOKEN en el entorno.")
+        return None
+
+    feed = os.getenv("WAQI_FEED", "quito")
+    try:
+        payload = _request_json(f"https://api.waqi.info/feed/{feed}/", params={"token": token})
+    except Exception as exc:
+        logger.warning(f"WAQI no respondio correctamente: {_sanitizar_error(exc)}")
+        return None
+
+    if payload.get("status") != "ok":
+        logger.warning(f"WAQI devolvio estado no valido: {payload.get('data')}")
+        return None
+
+    data = payload.get("data", {})
+    iaqi = data.get("iaqi", {})
+    fila = {
+        "fecha": data.get("time", {}).get("s", date.today().isoformat())[:10],
+        "estacion": data.get("city", {}).get("name", "WAQI Quito"),
+        "ciudad": "Quito",
+        "pm25": iaqi.get("pm25", {}).get("v"),
+        "pm10": iaqi.get("pm10", {}).get("v"),
+        "co": iaqi.get("co", {}).get("v"),
+        "no2": iaqi.get("no2", {}).get("v"),
+        "o3": iaqi.get("o3", {}).get("v"),
+        "so2": iaqi.get("so2", {}).get("v"),
+    }
+    if pd.isna(fila["pm25"]):
+        logger.warning("WAQI no devolvio PM2.5; se omite como fuente primaria.")
+        return None
+
+    df = pd.DataFrame([fila], columns=COLUMNAS_AIRE)
+    df.attrs["fuente_api"] = "WAQI"
+    logger.info("API WAQI: 1 fila de aire obtenida.")
+    return df
+
+
 # ═══════════════════════════════════════════════════════════════
 # SECCIÓN 2: LECTURA DE ARCHIVOS REALES (data/raw/)
 # ═══════════════════════════════════════════════════════════════
@@ -357,7 +648,10 @@ def _normalizar_nombres_columnas(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def leer_datos_aire(solo_ejemplo: bool = False) -> pd.DataFrame:
+def leer_datos_aire(
+    solo_ejemplo: bool = False,
+    usar_api: bool | None = None,
+) -> pd.DataFrame:
     """
     Carga datos de calidad del aire desde la fuente disponible.
     Prioridad: data/raw/ → data/sample/ → generar automáticamente.
@@ -369,6 +663,17 @@ def leer_datos_aire(solo_ejemplo: bool = False) -> pd.DataFrame:
         DataFrame con datos crudos de calidad del aire.
     """
     # ── Opción 1: Usar datos reales de data/raw/
+    if not solo_ejemplo and _api_activada(usar_api):
+        for recolector in (recolectar_aire_openaq, recolectar_aire_waqi):
+            df_api = recolector()
+            if df_api is not None and not df_api.empty:
+                logger.info(f"Fuente: API externa | {df_api.attrs.get('fuente_api', 'desconocida')}")
+                fuente_api = df_api.attrs.get("fuente_api", "desconocida")
+                df_api = _normalizar_nombres_columnas(df_api)
+                df_api.attrs["fuente_api"] = fuente_api
+                return df_api
+        logger.warning("No hubo datos de aire por API. Se usara fallback local.")
+
     if not solo_ejemplo:
         for nombre in ["calidad_aire_original.csv", "calidad_aire_original.xlsx",
                        "calidad_aire.csv", "air_quality.csv", "remmaq.csv"]:
@@ -399,7 +704,10 @@ def leer_datos_aire(solo_ejemplo: bool = False) -> pd.DataFrame:
     )
 
 
-def leer_datos_clima(solo_ejemplo: bool = False) -> pd.DataFrame:
+def leer_datos_clima(
+    solo_ejemplo: bool = False,
+    usar_api: bool | None = None,
+) -> pd.DataFrame:
     """
     Carga datos meteorológicos desde la fuente disponible.
     Prioridad: data/raw/ → data/sample/ → generar automáticamente.
@@ -410,6 +718,18 @@ def leer_datos_clima(solo_ejemplo: bool = False) -> pd.DataFrame:
     Returns:
         DataFrame con datos crudos meteorológicos.
     """
+    if not solo_ejemplo and _api_activada(usar_api):
+        try:
+            df_api = recolectar_clima_nasa_power()
+            if df_api is not None and not df_api.empty:
+                logger.info("Fuente: API externa | NASA POWER")
+                df_api = _normalizar_nombres_columnas(df_api)
+                df_api.attrs["fuente_api"] = "NASA POWER"
+                return df_api
+        except Exception as exc:
+            logger.warning(f"NASA POWER no respondio correctamente: {_sanitizar_error(exc)}")
+            logger.warning("No hubo datos climaticos por API. Se usara fallback local.")
+
     if not solo_ejemplo:
         for nombre in ["clima_original.csv", "clima_original.xlsx",
                        "meteorologia.csv", "nasa_power.csv", "climate.csv"]:
@@ -488,8 +808,14 @@ def main(args: argparse.Namespace) -> tuple[pd.DataFrame, pd.DataFrame]:
         logger.info("Forzando regeneración de datasets de ejemplo...")
         guardar_datos_ejemplo()
 
-    df_aire  = leer_datos_aire(solo_ejemplo=args.solo_ejemplo)
-    df_clima = leer_datos_clima(solo_ejemplo=args.solo_ejemplo)
+    df_aire = leer_datos_aire(
+        solo_ejemplo=args.solo_ejemplo,
+        usar_api=args.usar_api,
+    )
+    df_clima = leer_datos_clima(
+        solo_ejemplo=args.solo_ejemplo,
+        usar_api=args.usar_api,
+    )
     mostrar_reporte_carga(df_aire, df_clima)
 
     return df_aire, df_clima
@@ -508,6 +834,11 @@ if __name__ == "__main__":
         "--generar-muestra",
         action="store_true",
         help="Regenerar los archivos de ejemplo en data/sample/ (sobrescribe)",
+    )
+    parser.add_argument(
+        "--usar-api",
+        action="store_true",
+        help="Intentar recoleccion desde OpenAQ/WAQI/NASA POWER antes del fallback local",
     )
     args = parser.parse_args()
     main(args)

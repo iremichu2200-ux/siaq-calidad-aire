@@ -1,496 +1,300 @@
-import streamlit as st
-import pandas as pd
-from pathlib import Path
 import json
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from utils.styles import apply_theme, box, card, section, sidebar_brand
+
 
 ROOT = Path(__file__).parent
 
 st.set_page_config(
     page_title="SIAQ · Calidad del Aire Quito",
-    page_icon="🌬️",
+    page_icon="☁",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-CSS = """
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-html, body, [class*="css"] { font-family: 'Poppins', sans-serif !important; }
-.stApp { background: #f4f6f9; }
+apply_theme()
+sidebar_brand()
 
-[data-testid="stSidebar"] { background: linear-gradient(160deg, #002d72 0%, #001a44 100%) !important; }
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span { color: #cbd5e0 !important; }
-[data-testid="stSidebarNav"] a { color: white !important; }
-[data-testid="stSidebarNav"] a:hover { background: rgba(255,255,255,0.1) !important; }
 
-[data-testid="stMetric"] {
-    background: white; border-radius: 12px; padding: 20px;
-    border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    border-left: 4px solid #910048;
-}
-[data-testid="stMetricValue"] { color: #910048 !important; font-size: 1.8rem !important; font-weight: 700 !important; }
-[data-testid="stMetricLabel"] { color: #718096 !important; font-size: 0.85rem !important; }
-[data-testid="stMetricDelta"] { color: #38a169 !important; }
+def cargar_metricas() -> dict:
+    """Carga métricas reales desde los artefactos generados por el pipeline."""
+    metricas = {
+        "registros": None,
+        "estaciones": None,
+        "f1_score": None,
+        "predicciones": None,
+        "modelo": None,
+        "accuracy": None,
+        "confianza": None,
+        "dataset_ok": False,
+        "metadata_ok": False,
+        "predicciones_ok": False,
+    }
 
-.stButton > button {
-    background: #910048 !important; color: white !important; border: none !important;
-    border-radius: 8px !important; font-weight: 600 !important;
-    font-family: 'Poppins', sans-serif !important;
-    transition: all 0.2s !important;
-}
-.stButton > button:hover {
-    background: #7a003c !important;
-    box-shadow: 0 4px 12px rgba(145,0,72,0.35) !important;
-    transform: translateY(-1px) !important;
-}
+    dataset_path = ROOT / "data" / "processed" / "dataset_modelo.csv"
+    metadata_path = ROOT / "models" / "metadata_modelo_calidad_aire.json"
+    predicciones_path = ROOT / "data" / "processed" / "predicciones_generadas.csv"
 
-/* ── Hero ── */
-.hero {
-    background: linear-gradient(135deg, #002d72 0%, #4a0026 60%, #910048 100%);
-    border-radius: 20px; padding: 52px 44px; color: white;
-    margin-bottom: 32px; position: relative; overflow: hidden;
-}
-.hero::before {
-    content: ""; position: absolute; top: -50px; right: -50px;
-    width: 220px; height: 220px;
-    background: radial-gradient(circle, rgba(255,204,0,0.2) 0%, transparent 70%);
-    border-radius: 50%;
-}
-.hero::after {
-    content: ""; position: absolute; bottom: -60px; left: -30px;
-    width: 280px; height: 280px;
-    background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
-    border-radius: 50%;
-}
-.hero-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(255,204,0,0.2); border: 1px solid rgba(255,204,0,0.5);
-    color: #FFCC00; padding: 5px 14px; border-radius: 20px;
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px;
-    text-transform: uppercase; margin-bottom: 18px;
-}
-.hero-title { font-size: 2.3rem; font-weight: 800; margin: 0 0 12px; line-height: 1.15; }
-.hero-sub { font-size: 1rem; opacity: 0.88; line-height: 1.65; margin-bottom: 28px; max-width: 600px; }
-.hero-stats {
-    display: flex; gap: 28px; flex-wrap: wrap;
-    border-top: 1px solid rgba(255,255,255,0.15);
-    padding-top: 24px; margin-top: 8px;
-}
-.hero-stat { text-align: center; }
-.hero-stat-val { font-size: 1.6rem; font-weight: 800; color: #FFCC00; }
-.hero-stat-lbl { font-size: 0.72rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 1px; }
+    try:
+        df = pd.read_csv(dataset_path)
+        metricas["dataset_ok"] = True
+        metricas["registros"] = len(df)
+        metricas["estaciones"] = df["estacion"].nunique() if "estacion" in df.columns else None
+    except Exception:
+        pass
 
-/* ── Feature cards ── */
-.feat-card {
-    background: white; border-radius: 14px; padding: 26px 22px;
-    border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    height: 100%; transition: box-shadow 0.25s, transform 0.25s;
-}
-.feat-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
-.feat-icon {
-    width: 54px; height: 54px; border-radius: 14px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.3rem; margin-bottom: 16px;
-}
-.fi-red  { background: #fce4ee; color: #910048; }
-.fi-blue { background: #e8eef8; color: #002d72; }
-.fi-gold { background: #fff8e1; color: #b7791f; }
-.fi-green{ background: #e6fffa; color: #285e61; }
-.feat-title { font-size: 1rem; font-weight: 700; color: #1a202c; margin-bottom: 8px; }
-.feat-text  { font-size: 0.84rem; color: #718096; line-height: 1.65; }
+    try:
+        with open(metadata_path, encoding="utf-8") as file:
+            meta = json.load(file)
+        metricas["metadata_ok"] = True
+        metricas["f1_score"] = meta.get("f1_macro")
+        metricas["accuracy"] = meta.get("accuracy")
+        metricas["modelo"] = meta.get("nombre_modelo")
+    except Exception:
+        pass
 
-/* ── Process steps ── */
-.process-wrap { display: flex; margin: 20px 0; gap: 0; }
-.ps {
-    flex: 1; background: white; border: 1px solid #e2e8f0;
-    padding: 20px 14px; text-align: center;
-    position: relative; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-}
-.ps:first-child { border-radius: 14px 0 0 14px; }
-.ps:last-child  { border-radius: 0 14px 14px 0; }
-.ps-num {
-    width: 30px; height: 30px; background: #910048; color: white;
-    border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-size: 0.8rem; font-weight: 700; margin: 0 auto 10px;
-}
-.ps-arrow {
-    position: absolute; right: -13px; top: 50%; transform: translateY(-50%);
-    width: 26px; height: 26px; background: white; border: 1px solid #e2e8f0;
-    border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    color: #910048; font-size: 0.65rem; z-index: 2;
-}
-.ps:last-child .ps-arrow { display: none; }
-.ps-ico  { font-size: 1.5rem; margin-bottom: 8px; }
-.ps-name { font-size: 0.82rem; font-weight: 700; color: #1a202c; }
-.ps-desc { font-size: 0.72rem; color: #718096; margin-top: 4px; line-height: 1.45; }
+    try:
+        df_pred = pd.read_csv(predicciones_path)
+        metricas["predicciones_ok"] = True
+        metricas["predicciones"] = len(df_pred)
+        if "confianza_prediccion" in df_pred.columns:
+            metricas["confianza"] = float(df_pred["confianza_prediccion"].mean())
+    except Exception:
+        pass
 
-/* ── Nav cards ── */
-.nav-card {
-    background: white; border-radius: 14px; padding: 28px 16px;
-    border: 2px solid #e2e8f0; text-align: center;
-    transition: all 0.25s; cursor: pointer;
-}
-.nav-card:hover { border-color: #910048; box-shadow: 0 8px 24px rgba(145,0,72,0.14); transform: translateY(-4px); }
-.nc-ico   { font-size: 2.2rem; margin-bottom: 14px; }
-.nc-title { font-size: 0.95rem; font-weight: 700; color: #1a202c; margin-bottom: 8px; }
-.nc-desc  { font-size: 0.78rem; color: #718096; line-height: 1.55; }
+    return metricas
 
-/* ── Info / Tip boxes ── */
-.info-box {
-    background: #ebf4ff; border-left: 4px solid #002d72;
-    border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 16px 0;
-    font-size: 0.87rem; color: #2a4365; line-height: 1.65;
-}
-.tip-box {
-    background: #fffbeb; border-left: 4px solid #d69e2e;
-    border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 16px 0;
-    font-size: 0.87rem; color: #744210; line-height: 1.65;
-}
 
-/* ── Category pills ── */
-.pill-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-.pill-table td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; }
-.pill-table tr:last-child td { border-bottom: none; }
-.pill-table tr:hover td { background: #f9f9f9; }
-.pill { display: inline-block; padding: 3px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
-.p-buena    { background: #c6f6d5; color: #22543d; }
-.p-moderada { background: #fef3c7; color: #78350f; }
-.p-mala     { background: #fed7aa; color: #7c2d12; }
-.p-muymala  { background: #fee2e2; color: #7f1d1d; }
-.p-peligrosa{ background: #ede9fe; color: #4c1d95; }
+def fmt_num(value, default="N/D") -> str:
+    """Formatea números para métricas visibles."""
+    if value is None:
+        return default
+    return f"{value:,}" if isinstance(value, int) else str(value)
 
-/* ── Section heading ── */
-.sec-head {
-    display: flex; align-items: center; gap: 10px;
-    margin: 36px 0 18px; padding-bottom: 10px;
-    border-bottom: 2px solid #e2e8f0;
-}
-.sec-head i { font-size: 1.15rem; color: #910048; }
-.sec-head h3 { font-size: 1.15rem; font-weight: 700; color: #1a202c; margin: 0; }
 
-/* ── Footer ── */
-.uide-footer {
-    background: linear-gradient(90deg, #002d72, #910048);
-    color: rgba(255,255,255,0.85); padding: 22px 28px;
-    border-radius: 12px; font-size: 0.8rem; text-align: center;
-    margin-top: 36px; line-height: 1.9;
-}
-.uide-footer strong { color: #FFCC00; }
+def fmt_pct(value, default="N/D") -> str:
+    """Formatea porcentajes de forma segura."""
+    return default if value is None else f"{value:.2%}"
 
-/* ── CRITICAL FIXES: widget labels + selectbox light theme ── */
-label,
-[data-testid="stWidgetLabel"],
-[data-testid="stWidgetLabel"] p,
-[data-testid="stWidgetLabel"] > div {
-    color: #2d3748 !important;
-    font-size: 0.87rem !important;
-    font-weight: 500 !important;
-}
-[data-baseweb="select"] > div {
-    background: #ffffff !important;
-    color: #1a202c !important;
-    border: 1.5px solid #cbd5e0 !important;
-    border-radius: 8px !important;
-}
-[data-baseweb="select"] svg { fill: #718096 !important; }
-[data-baseweb="select"] span { color: #1a202c !important; }
-[data-baseweb="popover"], [data-baseweb="menu"] { background: #ffffff !important; }
-ul[role="listbox"] {
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 8px !important;
-}
-li[role="option"] { background: #ffffff !important; color: #1a202c !important; }
-li[role="option"]:hover { background: #fce4ee !important; color: #910048 !important; }
 
-</style>
-"""
-st.markdown(CSS, unsafe_allow_html=True)
-
-# ── Sidebar ───────────────────────────────────────────────────────────────────
-with st.sidebar:
-    st.markdown("""
-    <div style="text-align:center;padding:24px 10px 18px;">
-        <div style="font-size:3rem;margin-bottom:8px">🌬️</div>
-        <div style="font-size:1.15rem;font-weight:700;color:white;letter-spacing:1px">SIAQ</div>
-        <div style="font-size:0.72rem;color:#94a3b8;margin-top:6px;line-height:1.6">
-            Sistema Inteligente de<br>Análisis de Calidad del Aire
-        </div>
+def artifact_status(label: str, path: str, ok: bool) -> str:
+    """Devuelve una tarjeta compacta de evidencia del proyecto."""
+    state = "Listo" if ok else "Pendiente"
+    cls = "success-box" if ok else "warning-box"
+    return f"""
+    <div class="{cls}" style="margin:0;height:100%">
+        <strong>{label}</strong><br>
+        <span>{path}</span><br>
+        <span class="mini-badge">{state}</span>
     </div>
-    <div style="height:1px;background:rgba(255,255,255,0.12);margin:0 12px 18px;"></div>
-    """, unsafe_allow_html=True)
-    st.caption("🏛️ **Universidad Internacional del Ecuador**")
-    st.caption("Maestría en Ciencia de Datos e IA")
-    st.caption("Irene Michelle Lozano Bayas · 2026")
+    """
 
-# ── Cargar métricas ───────────────────────────────────────────────────────────
-def cargar_metricas():
-    m = {"registros": 910, "estaciones": 7, "f1_score": 0.7233,
-         "predicciones": 910, "modelo": "Regresión Logística",
-         "accuracy": 0.9725, "confianza": 0.9365}
-    try:
-        df = pd.read_csv(ROOT / "data" / "processed" / "dataset_modelo.csv")
-        m["registros"] = len(df)
-        m["estaciones"] = df["estacion"].nunique() if "estacion" in df.columns else 7
-    except Exception:
-        pass
-    try:
-        meta = json.load(open(ROOT / "models" / "metadata_modelo_calidad_aire.json", encoding="utf-8"))
-        m["f1_score"] = meta.get("f1_macro", 0.7233)
-        m["accuracy"] = meta.get("accuracy", 0.9725)
-        m["modelo"]   = meta.get("mejor_modelo", "Regresión Logística")
-    except Exception:
-        pass
-    try:
-        dp = pd.read_csv(ROOT / "data" / "processed" / "predicciones_generadas.csv")
-        m["predicciones"] = len(dp)
-        if "confianza_prediccion" in dp.columns:
-            m["confianza"] = round(dp["confianza_prediccion"].mean(), 4)
-    except Exception:
-        pass
-    return m
 
 m = cargar_metricas()
 
-# ── Hero ──────────────────────────────────────────────────────────────────────
-st.markdown(f"""
-<div class="hero">
-  <div class="hero-badge">🌬️ &nbsp; Proyecto Académico UIDE 2026</div>
-  <div class="hero-title">¿El aire de Quito es<br>seguro para respirar hoy?</div>
-  <div class="hero-sub">
-    <strong>SIAQ</strong> es un sistema de inteligencia artificial que analiza datos de
-    contaminantes atmosféricos y predice automáticamente la <em>calidad del aire</em>
-    en las estaciones de monitoreo de Quito, Ecuador.
-  </div>
-  <div class="hero-stats">
-    <div class="hero-stat">
-      <div class="hero-stat-val">{m['registros']:,}</div>
-      <div class="hero-stat-lbl">Mediciones analizadas</div>
+st.markdown(
+    f"""
+    <div class="product-shell">
+        <section class="showcase-hero">
+            <div class="eyebrow">Proyecto de ciencia de datos + IA aplicada</div>
+            <h1>SIAQ: de datos ambientales a predicciones entendibles</h1>
+            <p>
+                Un prototipo académico que recolecta, limpia, almacena, analiza y predice
+                la calidad del aire de Quito. La experiencia está diseñada para presentar
+                el proyecto como una demo práctica: problema, solución, método, evidencia
+                y flujo de ejecución.
+            </p>
+            <div class="hero-actions">
+                <span class="hero-chip">340 horas</span>
+                <span class="hero-chip">Calidad del aire</span>
+                <span class="hero-chip">Machine learning</span>
+                <span class="hero-chip">SQL Server</span>
+            </div>
+        </section>
+        <aside class="glass-panel">
+            <h3>Flujo de ejecución de SIAQ</h3>
+            <div class="mini-flow">
+                <div class="mini-flow-row"><div class="mini-flow-ico">01</div><div><strong>Recolectar</strong><span>CSV, APIs y datos de ejemplo</span></div><span class="mini-flow-tag">Entrada</span></div>
+                <div class="mini-flow-row"><div class="mini-flow-ico">02</div><div><strong>Limpiar</strong><span>Normalización, nulos y categorías</span></div><span class="mini-flow-tag">Proceso</span></div>
+                <div class="mini-flow-row"><div class="mini-flow-ico">03</div><div><strong>Entrenar</strong><span>Comparación de modelos supervisados</span></div><span class="mini-flow-tag">IA</span></div>
+                <div class="mini-flow-row"><div class="mini-flow-ico">04</div><div><strong>Explicar</strong><span>Predicción, confianza y visualizaciones</span></div><span class="mini-flow-tag">Salida</span></div>
+            </div>
+        </aside>
     </div>
-    <div class="hero-stat">
-      <div class="hero-stat-val">{m['estaciones']}</div>
-      <div class="hero-stat-lbl">Estaciones REMMAQ</div>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    f"""
+    <div class="metric-strip">
+        <div class="metric-card"><span>Mediciones analizadas</span><strong>{fmt_num(m["registros"])}</strong></div>
+        <div class="metric-card"><span>Estaciones REMMAQ</span><strong>{fmt_num(m["estaciones"])}</strong></div>
+        <div class="metric-card"><span>Precisión del modelo</span><strong>{fmt_pct(m["accuracy"])}</strong></div>
+        <div class="metric-card"><span>Predicciones generadas</span><strong>{fmt_num(m["predicciones"])}</strong></div>
     </div>
-    <div class="hero-stat">
-      <div class="hero-stat-val">{m['accuracy']:.1%}</div>
-      <div class="hero-stat-lbl">Precisión del modelo</div>
-    </div>
-    <div class="hero-stat">
-      <div class="hero-stat-val">{m['predicciones']:,}</div>
-      <div class="hero-stat-lbl">Predicciones generadas</div>
-    </div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True,
+)
 
-# ── ¿Qué es SIAQ? ─────────────────────────────────────────────────────────────
-st.markdown("""
-<div class="sec-head">
-  ❓
-  <h3>¿Qué hace SIAQ?</h3>
-</div>
-""", unsafe_allow_html=True)
+if not (m["dataset_ok"] and m["metadata_ok"] and m["predicciones_ok"]):
+    box(
+        "warning",
+        """
+        <strong>Nota de trazabilidad:</strong> alguna métrica aparece como N/D porque
+        depende de artefactos generados por el pipeline. Ejecuta las fases necesarias
+        desde Pipeline para regenerar dataset, modelo o predicciones.
+        """,
+    )
 
-col1, col2, col3, col4 = st.columns(4)
-
-cards = [
-    ("fi-red",   "fa-smog",                "Mide la contaminación",
-     "Recopila mediciones reales de gases y partículas (PM10, CO, NO₂, O₃, SO₂) de 7 estaciones distribuidas en Quito."),
-    ("fi-blue",  "fa-brain",               "Aprende de los datos",
-     "Usa algoritmos de aprendizaje automático (Machine Learning) para reconocer patrones y aprender cuándo el aire es peligroso."),
-    ("fi-gold",  "fa-wand-magic-sparkles", "Predice la calidad",
-     "Con solo ingresar los valores del día, el sistema predice en segundos si el aire es Bueno, Moderado, Malo o Peligroso."),
-    ("fi-green", "fa-shield-halved",       "Protege tu salud",
-     "Muestra recomendaciones claras para que puedas tomar decisiones: salir a correr, evitar actividades al aire libre, etc."),
-]
-
-for col, (ico_cls, ico, title, text) in zip([col1, col2, col3, col4], cards):
-    with col:
-        st.markdown(f"""
-        <div class="feat-card">
-          <div class="feat-icon {ico_cls}"></div>
-          <div class="feat-title">{title}</div>
-          <div class="feat-text">{text}</div>
+section("Qué problema y cómo lo resuelve SIAQ", "1")
+st.markdown(
+    """
+    <div class="problem-solution">
+        <div class="story-card">
+            <div class="bento-kicker">Consigna</div>
+            <h4>Diseñar una solución de ciencia de datos e IA para un fenómeno socioambiental</h4>
+            <p>
+                El proyecto debía recolectar, procesar, analizar, visualizar y predecir datos,
+                integrando una perspectiva ética y buenas prácticas de bases de datos.
+            </p>
+            <span class="mini-badge">340 horas</span>
+            <span class="mini-badge">IA aplicada</span>
+            <span class="mini-badge">Datos ambientales</span>
         </div>
-        """, unsafe_allow_html=True)
-
-# ── ¿Por qué importa? ─────────────────────────────────────────────────────────
-st.markdown("""
-<div class="info-box">
-  ℹ️
-  <strong>¿Por qué es importante conocer la calidad del aire?</strong><br>
-  La contaminación atmosférica causa más de 7 millones de muertes al año a nivel mundial (OMS).
-  En Quito, el tráfico vehicular y la actividad industrial generan gases y partículas que afectan
-  especialmente a niños, adultos mayores y personas con asma o enfermedades cardíacas.
-  Conocer el estado del aire nos permite protegernos.
-</div>
-""", unsafe_allow_html=True)
-
-# ── Cómo clasifica ────────────────────────────────────────────────────────────
-st.markdown("""
-<div class="sec-head">
-  📊
-  <h3>¿Cómo se clasifica la calidad del aire?</h3>
-</div>
-""", unsafe_allow_html=True)
-
-col_tabla, col_explica = st.columns([1, 1])
-
-with col_tabla:
-    st.markdown("""
-    <p style="font-size:0.85rem;color:#718096;margin-bottom:12px">
-    El sistema usa los estándares <strong>EPA (EE.UU.)</strong> basados en la concentración de
-    PM2.5, la partícula más dañina para la salud:
-    </p>
-    <table class="pill-table">
-      <tr>
-        <td><span class="pill p-buena">🟢 Buena</span></td>
-        <td style="color:#718096">PM2.5 ≤ 12 µg/m³</td>
-        <td style="color:#718096">Ideal para actividades al aire libre</td>
-      </tr>
-      <tr>
-        <td><span class="pill p-moderada">🟡 Moderada</span></td>
-        <td style="color:#718096">12 – 35.4 µg/m³</td>
-        <td style="color:#718096">Aceptable, precaución si eres sensible</td>
-      </tr>
-      <tr>
-        <td><span class="pill p-mala">🟠 Mala</span></td>
-        <td style="color:#718096">35.4 – 55.4 µg/m³</td>
-        <td style="color:#718096">Niños y adultos mayores en riesgo</td>
-      </tr>
-      <tr>
-        <td><span class="pill p-muymala">🔴 Muy mala</span></td>
-        <td style="color:#718096">55.4 – 150.4 µg/m³</td>
-        <td style="color:#718096">Riesgo general, evitar salir</td>
-      </tr>
-      <tr>
-        <td><span class="pill p-peligrosa">⚫ Peligrosa</span></td>
-        <td style="color:#718096">> 150.4 µg/m³</td>
-        <td style="color:#718096">Emergencia ambiental</td>
-      </tr>
-    </table>
-    """, unsafe_allow_html=True)
-
-with col_explica:
-    st.markdown("""
-    <div class="tip-box">
-      💡
-      <strong>¿Qué es PM2.5?</strong><br>
-      Son partículas tan pequeñas que no puedes verlas a simple vista (2.5 micrómetros de diámetro,
-      30 veces más pequeñas que un cabello humano). Entran directo a los pulmones y al torrente
-      sanguíneo, causando problemas respiratorios y cardíacos.
-    </div>
-    <div class="tip-box" style="margin-top:12px">
-      🔍
-      <strong>¿Cómo se mide?</strong><br>
-      Las estaciones REMMAQ de Quito usan sensores automáticos que miden continuamente
-      la concentración de partículas y gases en el aire, reportando en µg/m³ (microgramos
-      por metro cúbico).
-    </div>
-    """, unsafe_allow_html=True)
-
-# ── Cómo funciona ─────────────────────────────────────────────────────────────
-st.markdown("""
-<div class="sec-head">
-  ⚙️
-  <h3>¿Cómo funciona el sistema paso a paso?</h3>
-</div>
-<p style="font-size:0.87rem;color:#718096;margin-bottom:16px">
-Imagina SIAQ como una cadena de montaje: cada etapa transforma los datos en información útil.
-</p>
-<div class="process-wrap">
-  <div class="ps">
-    <div class="ps-num">1</div>
-    <div class="ps-ico">📥</div>
-    <div class="ps-name">Recolección</div>
-    <div class="ps-desc">Se leen los datos de medición de las 7 estaciones de Quito</div>
-    <div class="ps-arrow">›</div>
-  </div>
-  <div class="ps">
-    <div class="ps-num">2</div>
-    <div class="ps-ico">🧹</div>
-    <div class="ps-name">Limpieza</div>
-    <div class="ps-desc">Se corrigen errores y se rellenan datos faltantes</div>
-    <div class="ps-arrow">›</div>
-  </div>
-  <div class="ps">
-    <div class="ps-num">3</div>
-    <div class="ps-ico">🗃️</div>
-    <div class="ps-name">Almacenamiento</div>
-    <div class="ps-desc">Los datos limpios se guardan en una base de datos SQL</div>
-    <div class="ps-arrow">›</div>
-  </div>
-  <div class="ps">
-    <div class="ps-num">4</div>
-    <div class="ps-ico">🤖</div>
-    <div class="ps-name">Aprendizaje</div>
-    <div class="ps-desc">El modelo de IA aprende de los datos históricos</div>
-    <div class="ps-arrow">›</div>
-  </div>
-  <div class="ps">
-    <div class="ps-num">5</div>
-    <div class="ps-ico">🔮</div>
-    <div class="ps-name">Predicción</div>
-    <div class="ps-desc">El sistema predice la calidad del aire automáticamente</div>
-    <div class="ps-arrow"></div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
-
-# ── Métricas ──────────────────────────────────────────────────────────────────
-st.markdown("""
-<div class="sec-head" style="margin-top:36px">
-  📈
-  <h3>Estado actual del sistema</h3>
-</div>
-""", unsafe_allow_html=True)
-
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Mediciones procesadas",  f"{m['registros']:,}",     "Período 2021–2023")
-c2.metric("Precisión del modelo",   f"{m['accuracy']:.2%}",    f"Algoritmo: {m['modelo'][:14]}")
-c3.metric("Predicciones generadas", f"{m['predicciones']:,}",  f"Confianza: {m['confianza']:.1%}")
-c4.metric("Estaciones monitoreadas",str(m['estaciones']),      "Red REMMAQ Quito")
-
-# ── Navegación ────────────────────────────────────────────────────────────────
-st.markdown("""
-<div class="sec-head" style="margin-top:36px">
-  🗺️
-  <h3>Explora el sistema</h3>
-</div>
-<p style="font-size:0.87rem;color:#718096;margin-bottom:20px">
-  Navega por las secciones usando el <strong>menú lateral</strong> o los accesos rápidos:
-</p>
-""", unsafe_allow_html=True)
-
-nc1, nc2, nc3, nc4 = st.columns(4)
-nav = [
-    (nc1, "pages/1_Pipeline.py",   "⚙️", "Ver el Pipeline",
-     "Observa en tiempo real cómo fluyen los datos desde la recolección hasta las predicciones."),
-    (nc2, "pages/2_Prediccion.py", "🔮", "Hacer una Predicción",
-     "Ingresa valores de contaminantes y obtén al instante la calidad del aire predicha."),
-    (nc3, "pages/3_Resultados.py", "📊", "Ver Resultados",
-     "Analiza qué tan bien predice el modelo y compara predicciones con la realidad."),
-    (nc4, "pages/4_Explorador.py", "🗺️", "Explorar Datos",
-     "Filtra y visualiza las mediciones históricas de las estaciones de Quito."),
-]
-for col, page, ico, title, desc in nav:
-    with col:
-        st.markdown(f"""
-        <div class="nav-card">
-          <div class="nc-ico">{ico}</div>
-          <div class="nc-title">{title}</div>
-          <div class="nc-desc">{desc}</div>
+        <div class="story-card solution">
+            <div class="bento-kicker">Solución</div>
+            <h4>Calidad del aire en Quito</h4>
+            <p>
+                SIAQ usa datos históricos de contaminantes y clima para clasificar la calidad
+                del aire según categorías comprensibles para usuarios no técnicos.
+            </p>
+            <div class="side-note">
+                El sistema no solo predice: también muestra cómo se construyó el resultado,
+                qué fuentes usa y qué evidencia generó.
+            </div>
         </div>
-        """, unsafe_allow_html=True)
-        st.page_link(page, label=f"Abrir →", use_container_width=True)
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
-# ── Footer ────────────────────────────────────────────────────────────────────
-st.markdown("""
-<div class="uide-footer">
-  <strong>SIAQ</strong> · Sistema Inteligente de Análisis Predictivo de la Calidad del Aire ·
-  <strong>Irene Michelle Lozano Bayas</strong><br>
-  Universidad Internacional del Ecuador (UIDE) · Maestría en Ciencia de Datos y Máquinas de Aprendizaje con mención en IA ·
-  Tutora: <strong>Mgtr. Karla Mora</strong> · Mayo 2026
-</div>
-""", unsafe_allow_html=True)
+section("Cómo funciona SIAQ", "2")
+st.markdown(
+    """
+    <div class="bento-grid">
+        <div class="bento-card">
+            <div class="bento-kicker">1 · Entrada</div>
+            <h4>Datos ambientales</h4>
+            <p>Se parte de mediciones de contaminantes y variables meteorológicas por estación y fecha.</p>
+        </div>
+        <div class="bento-card">
+            <div class="bento-kicker">2 · Preparación</div>
+            <h4>Limpieza e integración</h4>
+            <p>Python normaliza columnas, trata nulos, crea variables temporales y genera el dataset del modelo.</p>
+        </div>
+        <div class="bento-card">
+            <div class="bento-kicker">3 · Persistencia</div>
+            <h4>SQL Server</h4>
+            <p>Los datos se almacenan en tablas relacionales para trazabilidad, validación y consultas.</p>
+        </div>
+        <div class="bento-card">
+            <div class="bento-kicker">4 · Inteligencia</div>
+            <h4>Modelo predictivo</h4>
+            <p>Se entrenan modelos supervisados y se selecciona el mejor por F1-score macro.</p>
+        </div>
+        <div class="bento-card">
+            <div class="bento-kicker">5 · Salida</div>
+            <h4>Predicción y confianza</h4>
+            <p>El sistema estima la categoría de calidad del aire y muestra la probabilidad asociada.</p>
+        </div>
+        <div class="bento-card">
+            <div class="bento-kicker">6 · Comunicación</div>
+            <h4>Dashboard explicativo</h4>
+            <p>Streamlit muestra flujo, resultados, exploración de datos y recomendaciones de salud.</p>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+section("Cómo se hizo", "3")
+tech_cols = st.columns(4)
+with tech_cols[0]:
+    card("Python + Pandas", "Recolección, limpieza, integración y preparación del dataset.", "01")
+with tech_cols[1]:
+    card("SQL Server", "Base de datos relacional con tablas, índices, procedimientos y validaciones.", "02")
+with tech_cols[2]:
+    card("Scikit-learn", "Entrenamiento, comparación de modelos, métricas y serialización con Joblib.", "03")
+with tech_cols[3]:
+    card("Streamlit + Plotly", "Interfaz práctica, gráficos interactivos y demo de predicción.", "04")
+
+section("Fases del proyecto", "4")
+st.markdown(
+    """
+    <div class="phase-track">
+        <div class="phase-card"><div class="phase-num">1</div><h4>Diseño y base de datos</h4><p>Se definió arquitectura, SQL Server, tablas, índices y procedimientos.</p></div>
+        <div class="phase-card"><div class="phase-num">2</div><h4>Datos y limpieza</h4><p>Se recolectaron datos de ejemplo, se integraron fuentes y se creó el dataset final.</p></div>
+        <div class="phase-card"><div class="phase-num">3</div><h4>Análisis exploratorio</h4><p>Se generaron gráficos para entender contaminación, clima, estaciones y categorías.</p></div>
+        <div class="phase-card"><div class="phase-num">4</div><h4>Modelo predictivo</h4><p>Se compararon 4 algoritmos y se eligió el mejor según F1-score macro.</p></div>
+        <div class="phase-card"><div class="phase-num">5</div><h4>Predicciones</h4><p>El modelo generó categorías y confianza para los registros históricos.</p></div>
+        <div class="phase-card"><div class="phase-num">6</div><h4>Documentación y demo</h4><p>Se preparó notebook, informe, guía de video, README y dashboard interactivo.</p></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+section("Evidencia de entregables", "5")
+ev1, ev2, ev3 = st.columns(3)
+with ev1:
+    st.markdown(
+        artifact_status(
+            "Notebook principal",
+            "notebooks/01_analisis_predictivo_calidad_aire.ipynb",
+            (ROOT / "notebooks" / "01_analisis_predictivo_calidad_aire.ipynb").exists(),
+        ),
+        unsafe_allow_html=True,
+    )
+with ev2:
+    st.markdown(
+        artifact_status(
+            "Integración SQL",
+            "database/*.sql + scripts/04_integracion_sql_server.py",
+            (ROOT / "database" / "02_crear_tablas.sql").exists()
+            and (ROOT / "scripts" / "04_integracion_sql_server.py").exists(),
+        ),
+        unsafe_allow_html=True,
+    )
+with ev3:
+    st.markdown(
+        artifact_status(
+            "Informe y video",
+            "reports/informe_tecnico_base.md + guia_presentacion_video.md",
+            (ROOT / "reports" / "informe_tecnico_base.md").exists()
+            and (ROOT / "reports" / "guia_presentacion_video.md").exists(),
+        ),
+        unsafe_allow_html=True,
+    )
+
+section("Demo práctica", "6")
+nav_cols = st.columns(4)
+pages = [
+    ("Ver flujo en vivo", "Pipeline explica y ejecuta las fases del sistema.", "pages/1_Pipeline.py"),
+    ("Hacer predicción", "Ingresa contaminantes y clima para estimar la calidad del aire.", "pages/2_Prediccion.py"),
+    ("Leer resultados", "Métricas, matriz de confusión, confianza y desempeño por estación.", "pages/3_Resultados.py"),
+    ("Explorar datos", "Filtros y gráficos para revisar las mediciones históricas.", "pages/4_Explorador.py"),
+]
+for col, (title, text, page) in zip(nav_cols, pages):
+    with col:
+        card(title, text)
+        st.page_link(page, label=f"Abrir · {title}", width="stretch")
+
+st.divider()
+st.caption(
+    "SIAQ · Sistema Inteligente de Análisis Predictivo de la Calidad del Aire · "
+    "Universidad Internacional del Ecuador · Mayo 2026"
+)

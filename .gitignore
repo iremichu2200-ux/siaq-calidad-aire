@@ -82,3 +82,6 @@ htmlcov/
 # Archivos de configuración local
 *.local
 *.pyc
+
+# Claude Code (configuración local del agente)
+.claude/
